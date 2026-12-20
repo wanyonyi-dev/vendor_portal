@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Verify sign in · {{ portal_theme.portal_name }}{% endblock %}
+{% block bodyattrs %}class="login-page"{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/supplier-login.css') }}">{% endblock %}
+{% block content %}
+<div class="supplier-login">
+  <header class="supplier-login-header">
+    <div class="supplier-brand">
+      {% if portal_logo_url %}<img class="supplier-logo" src="{{ portal_logo_url }}" alt="{{ portal_theme.portal_owner_name or portal_theme.portal_name }}">
+      {% else %}<span class="supplier-wordmark">{{ portal_theme.portal_owner_name or portal_theme.portal_name }}</span>{% endif %}
+    </div>
+    <div class="supplier-login-header-actions"><span class="supplier-secure-label"><i aria-hidden="true"></i> Secure verification</span></div>
+  </header>
+  <main class="supplier-login-grid">
+    <section class="supplier-login-story" aria-label="Account verification">
+      <span class="supplier-section-label">02 / Account security</span>
+      <h1>One more <em>step.</em></h1>
+      <p class="supplier-story-description">Enter the six-digit code sent to your registered
+      {% if method == 'both' %}email address and mobile number{% elif method == 'sms' %}mobile number{% else %}email address{% endif %}.</p>
+      <ul class="supplier-feature-grid"><li><span>01</span> Codes expire after five minutes</li><li><span>02</span> Never share your code with anyone</li></ul>
+    </section>
+    <aside class="supplier-login-panel">
+      <section class="supplier-card" aria-labelledby="verify-heading">
+        <header class="supplier-card-header"><span>03 / Verification code</span><h2 id="verify-heading">Check your sign in</h2>
+          <p>We sent a code to {{ email }}{% if method in ('sms','both') %} and your registered mobile number{% endif %}.</p>
+        </header>
+        <form method="post" class="supplier-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="supplier-field"><label for="code">Six-digit code</label>
+            <input id="code" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" required autofocus autocomplete="one-time-code" placeholder="000000">
+          </div>
+          <button class="supplier-submit" type="submit" name="action" value="verify"><span>Verify and continue</span></button>
+        </form>
+        <form method="post" class="supplier-form mt">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn sec" type="submit" name="action" value="resend">Send a new code</button>
+        </form>
+        <footer class="supplier-card-footer"><a href="{{ url_for('auth.login') }}">Cancel and return to sign in</a></footer>
+      </section>
+    </aside>
+  </main>
+</div>
+{% endblock %}

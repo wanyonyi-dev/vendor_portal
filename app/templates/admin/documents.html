@@ -1,0 +1,56 @@
+{% extends "base.html" %}{% from "_documents.html" import status_badge %}
+{% block title %}Documents · Administration{% endblock %}
+{% block content %}
+<div class="head"><div class="grow"><h1>Document review queue</h1><p class="sub">Review uploaded documents, inspect extractions, and approve or reject submissions across all vendors.</p></div></div>
+
+<div class="grid g4">
+  <div class="card stat"><div class="n">{{ counts.total }}</div><div class="t">Total documents</div></div>
+  <div class="card stat"><div class="n">{{ counts.new }}</div><div class="t">New / pending</div></div>
+  <div class="card stat"><div class="n">{{ counts.needs_review }}</div><div class="t">Extraction needs review</div></div>
+  <div class="card stat"><div class="n">{{ counts.failed }}</div><div class="t">Extraction failed</div></div>
+</div>
+
+<form method="get" class="card">
+  <div class="grid g3">
+    <div><label for="f-vendor">Vendor</label><select id="f-vendor" name="vendor_id"><option value="">All vendors</option>
+      {% for v in vendors %}<option value="{{ v.id }}" {{ 'selected' if v.id == selected_vendor_id }}>{{ v.name }}</option>{% endfor %}</select></div>
+    <div><label for="f-type">Document type</label><select id="f-type" name="type"><option value="">All types</option>
+      {% for kind in types %}<option value="{{ kind }}" {{ 'selected' if kind == selected_type }}>{{ kind }}</option>{% endfor %}</select></div>
+    <div><label for="f-status">Document status</label><select id="f-status" name="status"><option value="">All statuses</option>
+      {% for st in statuses %}<option value="{{ st }}" {{ 'selected' if st == selected_status }}>{{ st }}</option>{% endfor %}</select></div>
+    <div><label for="f-ext">Extraction status</label><select id="f-ext" name="extraction_status"><option value="">All extraction statuses</option>
+      {% for est in extraction_statuses %}<option value="{{ est }}" {{ 'selected' if est == selected_extraction_status }}>{{ est }}</option>{% endfor %}</select></div>
+    <div><label for="f-q">Search</label><input id="f-q" name="q" value="{{ search }}" placeholder="Filename, LPO, or reference #"></div>
+  </div>
+  <div class="row mt">
+    <button class="btn sec" type="submit">Filter</button>
+    <a class="btn sec" href="{{ url_for('admin.documents') }}">Reset</a>
+  </div>
+</form>
+
+<div class="card tight">
+  <table data-datatable data-export-title="All vendor documents">
+    <thead><tr><th>Vendor</th><th>Document</th><th>LPO</th><th>Type</th><th>Reference / Extracted #</th><th class="num">Total</th><th>Match</th><th>Status</th><th>Extraction</th><th>Uploaded</th><th class="no-export"></th></tr></thead>
+    <tbody>
+    {% for doc in rows %}
+      {% set lpo_match = lpo_matches.get(doc.lpo_id) if doc.lpo_id else none %}
+      <tr>
+        <td>{{ doc.vendor.name if doc.vendor else '—' }}</td>
+        <td><a href="{{ url_for('admin.document_review', document_id=doc.id) }}"><b>{{ doc.original_filename }}</b></a></td>
+        <td>{{ doc.lpo.number if doc.lpo else '—' }}</td>
+        <td>{{ doc.document_type }}</td>
+        <td>{{ (doc.extraction.document_number if doc.extraction and doc.extraction.document_number else none) or doc.reference or '—' }}</td>
+        <td class="num">{{ doc.extraction.total_amount|money if doc.extraction and doc.extraction.total_amount is not none else '—' }}</td>
+        <td>{% if lpo_match %}<span class="badge b-{{ lpo_match.badge }}">{{ lpo_match.status }}</span>{% else %}—{% endif %}</td>
+        <td>{{ status_badge(doc.status) }}</td>
+        <td>{{ status_badge(doc.extraction_status) if doc.document_type in ('Invoice', 'Delivery note', 'Estimate') else '—' }}</td>
+        <td>{{ doc.created_at.strftime('%d %b %Y') }}</td>
+        <td><a class="btn sec sm" href="{{ url_for('admin.document_review', document_id=doc.id) }}">Review</a></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="11" class="small">No documents match the selected filters.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% from "_documents.html" import document_table %}
+{% block title %}Documents{% endblock %}
+{% block content %}
+<div class="head"><div class="grow"><h1>Documents</h1><p class="sub">Browse your submitted documents.</p></div>
+<a class="btn" href="{{ url_for('main.upload') }}">Upload documents</a></div>
+<form method="get" class="card">
+  {% if lpo_id %}<input type="hidden" name="lpo_id" value="{{ lpo_id }}"><p class="hint">Showing documents for the selected LPO. <a href="{{ url_for('main.documents') }}">Clear LPO filter</a></p>{% endif %}
+  <div class="grid g3">
+    <div><label for="filter-type">Document type</label><select id="filter-type" name="type"><option value="">All types</option>
+      {% for kind in types %}<option value="{{ kind }}" {{ 'selected' if kind == selected_type }}>{{ kind }}</option>{% endfor %}</select></div>
+    <div><label for="filter-status">Status</label><select id="filter-status" name="status"><option value="">All statuses</option>
+      {% for status in statuses %}<option value="{{ status }}" {{ 'selected' if status == selected_status }}>{{ status }}</option>{% endfor %}</select></div>
+  </div><button class="btn sec mt" type="submit">Filter</button>
+</form>
+{{ document_table(pagination) }}
+{% endblock %}

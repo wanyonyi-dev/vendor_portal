@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Two-factor authentication{% endblock %}
+{% block content %}
+<h1>Two-factor authentication</h1>
+<p class="sub">Require a one-time code after password sign-in. Policies can be set for everyone, then overridden for individual vendors.</p>
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <section class="card">
+    <h2>Global policy</h2>
+    <div class="grid g2">
+      <div><label for="global-enabled">Require two-factor authentication</label>
+        <select id="global-enabled" name="global_enabled">
+          <option value="0" {{ 'selected' if not settings.enabled }}>Disabled</option>
+          <option value="1" {{ 'selected' if settings.enabled }}>Enabled for all users by default</option>
+        </select>
+      </div>
+      <div><label for="global-method">Delivery channel</label>
+        <select id="global-method" name="global_method">
+          {% for value,label in [('email','Email'),('sms','SMS (Onfon)'),('both','Email and SMS')] %}
+          <option value="{{ value }}" {{ 'selected' if settings.method == value }}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <p class="hint">Email or Onfon SMS must be configured before a policy that uses that channel is enabled. SMS requires a mobile number on every active account in scope. “Email and SMS” sends the same one-time code through both channels; users verify it once.</p>
+  </section>
+  <section class="card">
+    <h2>Vendor overrides</h2>
+    <p class="hint">“Use global policy” inherits the global enablement. A vendor’s delivery channel can inherit the global channel or override it.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Vendor</th><th>Active users</th><th>Policy</th><th>Delivery channel</th></tr></thead>
+      <tbody>{% for vendor in vendors %}
+        <tr>
+          <td><strong>{{ vendor.name }}</strong></td>
+          <td>{{ user_counts.get(vendor.id, 0) }}</td>
+          <td><select name="vendor_{{ vendor.id }}_override" aria-label="Two-factor policy for {{ vendor.name }}">
+            <option value="" {{ 'selected' if not vendor.two_factor_override }}>Use global policy</option>
+            <option value="enabled" {{ 'selected' if vendor.two_factor_override == 'enabled' }}>Require for this vendor</option>
+            <option value="disabled" {{ 'selected' if vendor.two_factor_override == 'disabled' }}>Disable for this vendor</option>
+          </select></td>
+          <td><select name="vendor_{{ vendor.id }}_method" aria-label="Two-factor delivery channel for {{ vendor.name }}">
+            <option value="" {{ 'selected' if not vendor.two_factor_method }}>Use global channel</option>
+            {% for value,label in [('email','Email'),('sms','SMS (Onfon)'),('both','Email and SMS')] %}
+            <option value="{{ value }}" {{ 'selected' if vendor.two_factor_method == value }}>{{ label }}</option>
+            {% endfor %}
+          </select></td>
+        </tr>
+      {% else %}<tr><td colspan="4">No vendors are configured.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+  <button class="btn" type="submit">Save two-factor settings</button>
+</form>
+{% endblock %}

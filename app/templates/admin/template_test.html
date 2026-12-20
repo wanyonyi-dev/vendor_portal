@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Test extraction{% endblock %}
+{% block content %}
+<h1>Test extraction</h1>
+<p class="sub"><a href="{{ url_for('admin.templates') }}">← Extraction templates</a> · Runs extraction on a sample PDF without saving it.</p>
+<form class="card" method="post" enctype="multipart/form-data">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="grid g4">
+    <div><label for="test-vendor">Vendor</label><select id="test-vendor" name="vendor_id" required>
+      {% for vendor in vendors %}<option value="{{ vendor.id }}">{{ vendor.name }}</option>{% endfor %}</select></div>
+    <div><label for="test-type">Document type</label><select id="test-type" name="document_type"><option>Invoice</option><option>Delivery note</option><option>Estimate</option></select></div>
+    <div><label for="test-file">Sample PDF</label><input id="test-file" type="file" name="file" accept="application/pdf,.pdf" required></div>
+    <div><label>&nbsp;</label><button class="btn" type="submit">Run extraction</button></div>
+  </div>
+</form>
+{% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+{% if result %}
+<div class="card"><h2>Extracted fields</h2>
+  <dl class="kv"><dt>Engine</dt><dd>{{ result.engine_used|default('—') }}</dd><dt>Quality score</dt><dd>{{ result.quality_score|default(0) }} / 100{% if result.quality_score|default(0)|int < 85 %} · review recommended{% endif %}</dd>
+    <dt>Layout fingerprint</dt><dd><code>{{ result.layout_fingerprint|default('—') }}</code></dd>
+    <dt>Template used</dt><dd>{{ result.template_used }}</dd><dt>Type</dt><dd>{{ result.document_type }}</dd>
+    <dt>Reference</dt><dd>{{ result.document_number or 'Not found' }}</dd><dt>Related reference</dt><dd>{{ result.reference_number or '—' }}</dd>
+    <dt>Counterparty PIN</dt><dd>{{ result.customer_pin or '—' }}</dd><dt>Total on PDF</dt><dd>{{ result.total if result.total is not none else '—' }}</dd>
+    <dt>Dates found</dt><dd>{{ result.dates|join(', ') or '—' }}</dd></dl></div>
+{% if result.warnings %}<div class="flash warning"><ul>{% for warning in result.warnings %}<li>{{ warning }}</li>{% endfor %}</ul></div>{% endif %}
+<div class="card tight"><table><thead><tr><th>Line</th><th>Item code</th><th>Description</th><th class="num">Quantity</th><th>Unit</th><th class="num">Unit price</th><th class="num">Discount</th><th class="num">Tax</th><th class="num">Line total</th><th>Class hint</th></tr></thead>
+  <tbody>{% for line in result.lines %}<tr><td>{{ loop.index }}</td><td>{{ line.item_code or '—' }}</td><td>{{ line.name }}</td><td class="num">{{ line.quantity }}</td><td>{{ line.unit or '—' }}</td><td class="num">{{ line.unit_price if line.unit_price is not none else '—' }}</td><td class="num">{{ line.discount_amount if line.discount_amount is not none else '—' }}</td><td class="num">{{ line.tax_amount if line.tax_amount is not none else (line.tax_rate|string ~ '%' if line.tax_rate is not none else '—') }}</td><td class="num">{{ line.amount if line.amount is not none else ((line.quantity * line.unit_price)|qty if line.unit_price is not none else '—') }}</td><td>{{ line.class_hint or '—' }}</td></tr>
+    {% else %}<tr><td colspan="10" class="small">No line items found.</td></tr>{% endfor %}</tbody></table></div>
+{% endif %}
+{% endblock %}

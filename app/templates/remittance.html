@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Remittance {{ payment.payment_number }}{% endblock %}
+{% block bodyattrs %}class="print-page"{% endblock %}
+{% block content %}
+<div class="head no-print">
+  <div class="grow">
+    <p class="sub"><a href="{{ url_for('main.payments') }}">← All payments</a></p>
+    <h1>Payment remittance advice</h1>
+  </div>
+  <div class="row">
+    <a class="btn" href="{{ url_for('main.payment_remittance_pdf', payment_id=payment.id) }}">Download PDF</a>
+    <button class="btn sec" id="print-report" type="button">Print</button>
+  </div>
+</div>
+
+<article class="print-card">
+  <div class="print-title">
+    <div>
+      {% if portal_logo_url %}
+        <img class="app-brand-logo" src="{{ portal_logo_url }}" alt="{{ portal_theme.portal_owner_name or app_name }}" style="max-height:46px;margin-bottom:8px;">
+      {% endif %}
+      <h2 style="margin:0;">{{ portal_theme.portal_owner_name or app_name }}</h2>
+      <p class="sub" style="margin:4px 0 0;">Payment Remittance Advice</p>
+    </div>
+    <div style="text-align:right;">
+      <div style="font-size:18px;font-weight:700;">{{ payment.payment_number }}</div>
+      <div class="small">Status: <b>{{ payment.status }}</b></div>
+      <div class="small">Posted: {{ (payment.posting_date or payment.payment_date or payment.created_at.date()).strftime('%d %b %Y') }}</div>
+    </div>
+  </div>
+
+  <div class="grid g2">
+    <section>
+      <h3>Payee (Vendor)</h3>
+      <dl class="kv">
+        <dt>Vendor</dt><dd>{{ vendor.name }}</dd>
+        <dt>Tax PIN</dt><dd>{{ vendor.tax_pin or '—' }}</dd>
+        <dt>Payee name</dt><dd>{{ payment.payee_name or vendor.name }}</dd>
+        <dt>Address</dt><dd>{{ vendor.address or '—' }}</dd>
+      </dl>
+    </section>
+    <section>
+      <h3>Payment details</h3>
+      <dl class="kv">
+        <dt>Payer</dt><dd>{{ payment.payer_name or portal_theme.portal_owner_name or '—' }}</dd>
+        <dt>Payment date</dt><dd>{{ payment.payment_date.strftime('%d %b %Y') if payment.payment_date else '—' }}</dd>
+        <dt>Method</dt><dd>{{ payment.payment_method or '—' }}</dd>
+        <dt>Bank reference</dt><dd>{{ payment.bank_reference or '—' }}</dd>
+        <dt>Transaction ID</dt><dd>{{ payment.transaction_id or '—' }}</dd>
+        <dt>Remittance ref</dt><dd>{{ payment.remittance_reference or '—' }}</dd>
+      </dl>
+    </section>
+  </div>
+
+  <div class="card tight mt">
+    <table>
+      <thead>
+        <tr>
+          <th>Invoice reference</th>
+          <th>LPO</th>
+          <th>Description</th>
+          <th class="num">Gross amount</th>
+          <th class="num">Withholding</th>
+          <th class="num">Bank charges</th>
+          <th class="num">Net paid</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            {% if payment.invoice_document_id %}
+              <a href="{{ url_for('main.document', document_id=payment.invoice_document_id) }}">{{ payment.invoice_reference }}</a>
+            {% else %}
+              {{ payment.invoice_reference }}
+            {% endif %}
+          </td>
+          <td>{{ payment.lpo.number if payment.lpo else '—' }}</td>
+          <td>{{ payment.description or 'Invoice settlement' }}</td>
+          <td class="num">{{ payment.currency }} {{ payment.amount|money }}</td>
+          <td class="num">{{ payment.currency }} {{ payment.withholding_amount|money if payment.withholding_amount is not none else '0.00' }}</td>
+          <td class="num">{{ payment.currency }} {{ payment.bank_charges|money if payment.bank_charges is not none else '0.00' }}</td>
+          <td class="num"><b>{{ payment.currency }} {{ (payment.net_amount if payment.net_amount is not none else payment.amount)|money }}</b></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  {% if invoice_summary %}
+  <div class="mt">
+    <h3>Invoice settlement summary</h3>
+    <dl class="kv">
+      <dt>Invoice total</dt><dd>{{ invoice_summary.currency }} {{ invoice_summary.invoice_total|money if invoice_summary.invoice_total is not none else '—' }}</dd>
+      <dt>Total paid to date</dt><dd>{{ invoice_summary.currency }} {{ invoice_summary.paid_total|money }}</dd>
+      <dt>Remaining balance</dt><dd><b>{{ invoice_summary.currency }} {{ invoice_summary.remaining_balance|money if invoice_summary.remaining_balance is not none else '—' }}</b> ({{ invoice_summary.status }})</dd>
+    </dl>
+  </div>
+  {% endif %}
+
+  {% if payment.notes %}
+  <p class="hint mt">Notes: {{ payment.notes }}</p>
+  {% endif %}
+</article>
+{% endblock %}

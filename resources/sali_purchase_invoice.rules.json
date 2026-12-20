@@ -1,0 +1,48 @@
+{
+  "header": {
+    "document_types": {
+      "credit_note": ["Credit Note", "Credit Memo"],
+      "estimate": ["Estimate", "Quotation", "Quote"],
+      "delivery_note": ["Delivery Note", "Delivery Docket", "Goods Received Note"],
+      "invoice": ["Purchase Invoice", "Tax Invoice", "Invoice"]
+    },
+    "document_number": {
+      "keys": [
+        "Purchase Invoice Number",
+        "Purchase Invoice No",
+        "Invoice Number",
+        "Invoice No",
+        "Invoice"
+      ],
+      "patterns": ["[A-Z0-9][A-Z0-9\\-/]{2,24}"],
+      "display": "block"
+    },
+    "document_date": {
+      "keys": ["Invoice date", "Document date", "Issue date"],
+      "patterns": ["\\d{1,2}[./-]\\d{1,2}[./-]\\d{4}", "\\d{4}[-/]\\d{1,2}[-/]\\d{1,2}"],
+      "display": "block"
+    },
+    "reference_number": {
+      "keys": ["Original Invoice", "Against Invoice", "Invoice Reference"],
+      "patterns": ["[A-Z0-9][A-Z0-9\\-/]{2,24}"],
+      "display": "inline"
+    }
+  },
+  "items": {
+    "head": ["items", "Unit price", "Quantity", "Tax", "Discount", "Total"],
+    "head_mapping": {
+      "description": ["items", "item", "description", "product", "details"],
+      "class_code": ["HS code", "HSCode", "class code"],
+      "quantity": ["quantity", "qty"],
+      "unit_price": ["unit price", "rate", "price", "unit cost"],
+      "amount": ["line total", "total", "amount", "value"]
+    }
+  },
+  "footer": {
+    "page_end": [],
+    "totals": ["Subtotal", "Grand Total", "Total"]
+  },
+  "blueprint": {
+    "types": {}
+  }
+}

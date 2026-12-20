@@ -1,0 +1,63 @@
+{% extends "base.html" %}{% block title %}Staff{% endblock %}
+{% block content %}<h1>Staff</h1><p class="sub">People who can use {{ vendor.name }}'s account.</p>
+
+<div class="grid g4">
+  <div class="card stat"><div class="n">{{ stats.total }}</div><div class="t">Total staff</div></div>
+  <div class="card stat"><div class="n">{{ stats.active }}</div><div class="t">Active</div></div>
+  <div class="card stat"><div class="n">{{ stats.pending }}</div><div class="t">Pending invites</div></div>
+  <div class="card stat"><div class="n">{{ stats.sms_ready }}</div><div class="t">SMS 2FA ready</div></div>
+</div>
+
+<div class="card tight"><table data-datatable data-export-title="Vendor staff"><thead><tr><th>Name</th><th>Email</th><th>Mobile for SMS</th><th>Role</th><th class="num">Documents</th><th>Status</th><th>Last sign-in</th><th class="no-export">Actions</th></tr></thead><tbody>
+{% for u in users %}
+{% set state_label, state_color = invite_states.get(u.id, ('Active' if u.is_active else 'Deactivated', 'green' if u.is_active else 'grey')) %}
+<tr><td><b>{{ u.full_name }}</b></td><td>{{ u.email }}</td>
+<td>{% if u.phone %}{{ u.phone }}{% else %}<span class="small">Not set</span>{% endif %}</td>
+<td>{{ u.role|replace('_',' ')|title }}</td>
+<td class="num">{{ doc_counts.get(u.id, 0) }}</td>
+<td><span class="badge b-{{ state_color }}">{{ state_label }}</span></td>
+<td class="small">{{ u.last_login.strftime('%d %b %Y') if u.last_login else 'Never' }}</td>
+<td>{% if u.id != current_user.id %}
+<div class="table-action-menu">
+  <button class="btn sec sm table-action-toggle" type="button" aria-expanded="false" aria-haspopup="menu">Actions ▾</button>
+  <div class="table-action-dropdown" role="menu" hidden>
+    <form method="post" action="{{ url_for('vendor.team_update', user_id=u.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if not u.last_login %}<button class="table-action-item" role="menuitem" type="submit" name="action" value="resend_invite">Resend invite</button>{% endif %}
+      {% if u.role != 'vendor_admin' %}
+        <input type="hidden" name="role" value="vendor_admin">
+        <button class="table-action-item" role="menuitem" type="submit" name="action" value="role" data-confirm="Promote {{ u.full_name }} to Administrator?">Make admin</button>
+      {% else %}
+        <input type="hidden" name="role" value="vendor_user">
+        <button class="table-action-item" role="menuitem" type="submit" name="action" value="role" data-confirm="Change {{ u.full_name }} to Vendor User?">Make user</button>
+      {% endif %}
+      <button class="table-action-item" role="menuitem" type="submit" name="action" value="reset">Reset password link</button>
+      <button class="table-action-item" role="menuitem" type="submit" name="action" value="logout_all" data-confirm="Sign out {{ u.full_name }} on all devices?">Sign out everywhere</button>
+      <button class="table-action-item {{ 'is-danger' if u.is_active }}" role="menuitem" type="submit" name="action" value="toggle" data-confirm="{{ 'Deactivate' if u.is_active else 'Activate' }} {{ u.full_name }}?">{{ 'Deactivate' if u.is_active else 'Activate' }}</button>
+    </form>
+    <form class="table-action-phone" method="post" action="{{ url_for('vendor.team_update', user_id=u.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="small" for="name-{{ u.id }}">Name</label>
+      <div class="table-action-phone-row">
+        <input id="name-{{ u.id }}" name="first_name" value="{{ u.first_name or '' }}" placeholder="First" maxlength="80" aria-label="First name for {{ u.email }}">
+        <input name="last_name" value="{{ u.last_name or '' }}" placeholder="Last" maxlength="80" aria-label="Last name for {{ u.email }}">
+        <button class="btn sec sm" type="submit" name="action" value="profile">Save</button>
+      </div>
+    </form>
+    <form class="table-action-phone" method="post" action="{{ url_for('vendor.team_update', user_id=u.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="small" for="phone-{{ u.id }}">Mobile for SMS</label>
+      <div class="table-action-phone-row">
+        <input id="phone-{{ u.id }}" name="phone" type="tel" value="{{ u.phone or '' }}" placeholder="0712345678" aria-label="Mobile number for {{ u.email }}">
+        <button class="btn sec sm" type="submit" name="action" value="phone">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% else %}<span class="small">You</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+<form class="card" method="post" action="{{ url_for('vendor.invite') }}"><h2>Invite someone</h2><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div class="grid g4"><div><label>First name</label><input name="first_name"></div><div><label>Last name</label><input name="last_name"></div>
+<div><label>Email *</label><input name="email" type="email" required></div>
+<div><label>Mobile for SMS verification</label><input name="phone" type="tel" placeholder="0712345678"></div>
+<div><label>Role</label><select name="role"><option value="vendor_user">User (upload and view documents)</option><option value="vendor_admin">Administrator</option></select></div></div>
+<div class="mt"><button class="btn">Send invitation</button></div></form>{% endblock %}

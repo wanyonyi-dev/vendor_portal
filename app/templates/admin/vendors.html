@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Vendors{% endblock %}
+{% block content %}
+<div class="head">
+  <div class="grow"><h1>Vendors</h1><p class="sub">Manage vendor profiles and workspaces.</p></div>
+  <a class="btn" href="{{ url_for('admin.vendor_new') }}">+ New vendor</a>
+</div>
+<div class="card tight">
+  <table data-datatable data-export-title="Vendors">
+    <thead><tr><th>Vendor</th><th>Tax ID</th><th>Contact</th><th>Category</th><th>Users</th><th>Documents</th><th>Status</th><th class="no-export"></th></tr></thead>
+    <tbody>
+    {% for c in rows %}
+      {% set details = c.vendor_details or {} %}
+      <tr>
+        <td><a href="{{ url_for('admin.vendor_edit', vendor_id=c.id) }}"><b>{{ c.name }}</b></a></td>
+        <td class="mono">{{ c.tax_pin or '—' }}</td>
+        <td>{{ details.get('contact_email') or '—' }}</td>
+        <td>{{ details.get('category') or '—' }}</td>
+        <td>{{ user_counts.get(c.id, 0) }}</td><td>{{ document_counts.get(c.id, 0) }}</td>
+        <td>{% if c.is_active %}<span class="badge b-green">Active</span>{% else %}<span class="badge b-grey">Suspended</span>{% endif %}</td>
+        <td><form method="post" action="{{ url_for('admin.vendor_enter', vendor_id=c.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn sec sm">Open as admin</button></form></td>
+      </tr>
+    {% else %}<tr><td colspan="8" class="small">No vendors yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

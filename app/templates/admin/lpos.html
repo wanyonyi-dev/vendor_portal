@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Manage LPOs{% endblock %}
+{% block content %}
+<h1>Manage LPOs</h1><p class="sub">Import LPOs from a Dynamics CSV export for each vendor.</p>
+<form class="card" method="post" enctype="multipart/form-data">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <h2>Import LPOs</h2>
+  <div class="grid g2">
+    <div><label for="vendor">Vendor</label><select id="vendor" name="vendor_id" required>
+      <option value="">Select vendor</option>{% for vendor in vendors %}<option value="{{ vendor.id }}">{{ vendor.name }}</option>{% endfor %}
+    </select></div>
+    <div><label for="csv">CSV file</label><input id="csv" type="file" name="file" accept=".csv,text/csv" required></div>
+  </div>
+  <p class="hint">Header columns can include number, external_id, order_date, delivery_date, description, buyer_name, buyer_contact_name, buyer_contact_email, buyer_contact_phone, bill_to, ship_to, department, project_code, currency, subtotal, tax_amount, total_amount, payment_terms, status and notes. Item columns are item_code, item_description, quantity, unit, unit_price, discount_amount, tax_rate, item_tax_amount, line_total, requested_delivery_date and received_quantity. Repeat number once per item line.</p>
+  <button class="btn" type="submit">Import LPOs</button>
+</form>
+<div class="card tight"><table data-datatable data-export-title="Purchase orders">
+  <thead><tr><th>LPO</th><th>Vendor</th><th>Date</th><th>Description</th></tr></thead>
+  <tbody>{% for lpo in rows %}<tr><td>{{ lpo.number }}</td><td>{{ lpo.vendor.name }}</td><td>{{ lpo.order_date or '—' }}</td><td>{{ lpo.description or '—' }}</td></tr>
+  {% else %}<tr><td colspan="4">No LPOs imported.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

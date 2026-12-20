@@ -1,0 +1,18 @@
+[
+  {
+    "page": 1,
+    "extraction_method": "stream",
+    "x1": 25.0,
+    "y1": 25.0,
+    "x2": 570.0,
+    "y2": 748.0
+  },
+  {
+    "page": 2,
+    "extraction_method": "lattice",
+    "x1": 300.0,
+    "y1": 30.0,
+    "x2": 565.0,
+    "y2": 96.0
+  }
+]

@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Invoice aging{% endblock %}
+{% block bodyattrs %}class="print-page statement-page"{% endblock %}
+{% block content %}
+<div class="head">
+  <div class="grow">
+    <h1>Invoice aging</h1>
+    <p class="sub">Unpaid and partially paid invoice balances for {{ vendor.name }} as of {{ report.as_of.strftime('%d %b %Y') }}.</p>
+  </div>
+  <div class="row no-print">
+    <a class="btn" href="{{ url_for('main.aging_pdf', as_of=report.as_of.isoformat()) }}">Download PDF</a>
+    <button class="btn sec" id="print-report" type="button">Print</button>
+  </div>
+</div>
+
+<form method="get" class="card no-print">
+  <div class="grid g3">
+    <div>
+      <label for="aging-as-of">As-of date</label>
+      <input id="aging-as-of" name="as_of" type="date" value="{{ report.as_of.isoformat() }}">
+    </div>
+    <div class="statement-filter-actions">
+      <button class="btn" type="submit">Update report</button>
+      <a class="btn sec" href="{{ url_for('main.aging') }}">Today</a>
+    </div>
+  </div>
+</form>
+
+{% if report.unpriced_count %}
+<div class="flash warning">{{ report.unpriced_count }} active invoice(s) do not have an extracted total yet and are excluded from aging balances.</div>
+{% endif %}
+
+{% if report.summary %}
+<div class="statement-summary">
+  {% for currency, totals in report.summary.items() %}
+  <section class="card statement-currency">
+    <h2>{{ currency }} open payables ({{ totals.count }})</h2>
+    <dl>
+      <div><dt>0–30 days</dt><dd>{{ totals['0-30']|money }}</dd></div>
+      <div><dt>31–60 days</dt><dd>{{ totals['31-60']|money }}</dd></div>
+      <div><dt>61–90 days</dt><dd>{{ totals['61-90']|money }}</dd></div>
+      <div><dt>90+ days</dt><dd>{{ totals['90+']|money }}</dd></div>
+      <div class="statement-closing"><dt>Total outstanding</dt><dd>{{ totals.total|money }}</dd></div>
+    </dl>
+  </section>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card statement-empty">No unpaid invoice balances as of {{ report.as_of.strftime('%d %b %Y') }}.</div>
+{% endif %}
+
+<div class="card tight statement-ledger">
+  <table data-datatable data-export-title="Invoice aging">
+    <thead>
+      <tr>
+        <th>Invoice</th>
+        <th>LPO</th>
+        <th>Invoice date</th>
+        <th class="num">Age (days)</th>
+        <th>Bucket</th>
+        <th>Status</th>
+        <th class="num">Invoice total</th>
+        <th class="num">Paid</th>
+        <th class="num">Balance due</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in report.rows %}
+      <tr>
+        <td><a href="{{ url_for('main.document', document_id=row.document_id) }}"><b>{{ row.reference }}</b></a></td>
+        <td>{% if row.lpo_id %}<a href="{{ url_for('main.lpo_detail', lpo_id=row.lpo_id) }}">{{ row.lpo_number }}</a>{% else %}—{% endif %}</td>
+        <td>{{ row.invoice_date.strftime('%d %b %Y') }}</td>
+        <td class="num">{{ row.age_days }}</td>
+        <td><span class="badge b-{{ 'red' if row.bucket == '90+' else 'amber' if row.bucket in ('61-90', '31-60') else 'blue' }}">{{ row.bucket }} days</span></td>
+        <td>{{ row.status }}</td>
+        <td class="num">{{ row.currency }} {{ row.invoice_total|money }}</td>
+        <td class="num">{{ row.currency }} {{ row.paid_total|money }}</td>
+        <td class="num"><b>{{ row.currency }} {{ row.balance|money }}</b></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="9" class="small">No open invoices to age.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

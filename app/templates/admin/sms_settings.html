@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}SMS settings{% endblock %}
+{% block content %}
+<h1>SMS settings</h1>
+<p class="sub">Configure Onfon Media delivery for portal SMS messages.</p>
+<div class="card mail-settings-source">
+  <b>{{ 'Admin settings active' if settings.database_override else 'Using environment defaults' }}</b>
+  <span>{{ 'Saved settings override Onfon environment values.' if settings.database_override else 'Save settings here to manage Onfon from the portal.' }}</span>
+  <span class="badge {{ 'b-green' if settings.configured else 'b-amber' }}">{{ 'Onfon configured' if settings.configured else 'Credentials required' }}</span>
+  {% if settings.database_override %}<form method="post" action="{{ url_for('admin.sms_settings_reset') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn sec sm" type="submit">Revert to environment settings</button>
+  </form>{% endif %}
+</div>
+<form method="post" class="card mail-settings-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <h2>Onfon Developer API (JWT v2)</h2>
+  <div class="grid g2">
+    <div><label for="sender-id">Sender ID</label><input id="sender-id" name="sender_id" value="{{ settings.sender_id }}" maxlength="32" autocomplete="off" required></div>
+    <div><label for="api-username">API username</label><input id="api-username" name="api_username" value="{{ settings.api_username }}" maxlength="190" autocomplete="username" required></div>
+    <div><label for="api-password">API password</label><input id="api-password" name="api_password" type="password" maxlength="2048" autocomplete="new-password" placeholder="{{ 'Saved — leave blank to keep' if settings.password_configured else 'Enter Onfon API password' }}">
+      <p class="hint">{% if settings.password_stored %}Password is stored encrypted. Leave blank to keep it.{% elif settings.password_configured %}A password is configured from the environment. Leave blank to keep it.{% else %}The password is encrypted before it is stored.{% endif %}</p>
+      {% if settings.password_configured %}<label class="check"><input type="checkbox" name="clear_api_password" value="1"> Clear current password</label>{% endif %}
+    </div>
+  </div>
+  <p class="hint">The API password is encrypted using FIELD_ENCRYPTION_KEY. Balance and test actions connect to Onfon over HTTPS.</p>
+  <button class="btn mt" type="submit">Save SMS settings</button>
+</form>
+<div class="grid g2">
+  <form method="post" action="{{ url_for('admin.sms_settings_balance') }}" class="card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h2>SMS credit</h2><p class="hint">Check the available credit on your Onfon account.</p>
+    <button class="btn sec" type="submit" {{ 'disabled' if not settings.configured }}>Check balance</button>
+  </form>
+  <form method="post" action="{{ url_for('admin.sms_settings_test') }}" class="card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h2>Test delivery</h2><p class="hint">Send a test message to a Kenyan mobile number. This uses SMS credit.</p>
+    <label for="test-phone">Recipient phone</label><input id="test-phone" name="test_phone" type="tel" inputmode="tel" maxlength="20" placeholder="0712345678 or +254712345678" required>
+    <button class="btn sec mt" type="submit" {{ 'disabled' if not settings.configured }}>Send test SMS</button>
+  </form>
+</div>
+{% endblock %}

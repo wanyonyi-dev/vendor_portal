@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% from "_documents.html" import document_table %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="head dashboard-head">
+  <div class="grow"><p class="dashboard-eyebrow">VENDOR WORKSPACE</p><h1>{{ vendor.name }}</h1>
+  <p class="sub">Upload and track your invoices and delivery notes.</p></div>
+  <a class="btn" href="{{ url_for('main.upload') }}">Upload documents</a>
+</div>
+<div class="grid dashboard-kpis">
+  <a class="card dashboard-kpi" href="{{ url_for('main.documents') }}"><span class="dashboard-kpi-label">All documents</span><b class="dashboard-kpi-value">{{ total }}</b></a>
+  {% for status in statuses %}
+  <a class="card dashboard-kpi" href="{{ url_for('main.documents', status=status) }}"><span class="dashboard-kpi-label">{{ status }}</span><b class="dashboard-kpi-value">{{ counts.get(status, 0) }}</b></a>
+  {% endfor %}
+</div>
+<div class="head mt"><h2>Recent documents</h2><a class="btn sec sm" href="{{ url_for('main.documents') }}">View all</a></div>
+{{ document_table(recent, false) }}
+{% endblock %}

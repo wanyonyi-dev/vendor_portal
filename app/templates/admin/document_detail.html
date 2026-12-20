@@ -1,0 +1,62 @@
+{% extends "base.html" %}{% from "_documents.html" import status_badge %}{% from "_extraction_editor.html" import extraction_section %}{% from "_reconciliation.html" import invoice_payment_card, lpo_match_card %}
+{% block title %}Review · {{ doc.original_filename }}{% endblock %}
+{% block content %}
+<p class="sub"><a href="{{ url_for('admin.documents') }}">← Document review queue</a></p>
+<h1>{{ doc.original_filename }}</h1>
+<div class="card">
+  <dl class="kv">
+    <dt>Vendor</dt><dd>{{ doc.vendor.name if doc.vendor else '—' }}</dd>
+    <dt>LPO</dt><dd>{{ doc.lpo.number if doc.lpo else 'Unassigned' }}</dd>
+    <dt>Type</dt><dd>{{ doc.document_type }}</dd>
+    <dt>Reference</dt><dd>{{ doc.reference or '—' }}</dd>
+    <dt>Status</dt><dd>{{ status_badge(doc.status) }}</dd>
+    <dt>Uploaded</dt><dd>{{ doc.created_at.strftime('%d %b %Y %H:%M') }} UTC</dd>
+    <dt>Notes</dt><dd>{{ doc.notes or '—' }}</dd>
+  </dl>
+  <div class="row mt">
+    <a class="btn" href="{{ url_for('main.document_preview', document_id=doc.id) }}">Preview document</a>
+    <a class="btn sec" href="{{ url_for('main.download', document_id=doc.id) }}">Download document</a>
+  </div>
+</div>
+
+{{ extraction_section(doc, can_edit=true) }}
+{% if match %}{{ lpo_match_card(match, lpo_number=doc.lpo.number, show_lines=true) }}{% endif %}
+{% if payment_summary %}{{ invoice_payment_card(payment_summary) }}{% endif %}
+
+<form method="post" class="card">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="action" value="tag">
+  <label for="lpo">Link to LPO</label>
+  <select id="lpo" name="lpo_id" required>
+    <option value="">Select an LPO</option>
+    {% for lpo in lpos %}<option value="{{ lpo.id }}" {{ 'selected' if doc.lpo_id == lpo.id }}>{{ lpo.number }}</option>{% endfor %}
+  </select>
+  <button class="btn mt" type="submit">Save LPO link</button>
+</form>
+
+<form method="post" class="card">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <h2>Review decision</h2>
+  <p class="hint">Updating the status notifies active users on {{ doc.vendor.name if doc.vendor else 'the vendor' }} via in-app alert and email. A reason is required when rejecting.</p>
+  <label for="status">Status</label>
+  <select id="status" name="status">
+    {% for status in statuses %}<option value="{{ status }}" {{ 'selected' if doc.status == status }}>{{ status }}</option>{% endfor %}
+  </select>
+  <label for="status-reason" class="mt">Reason / reviewer note</label>
+  <input id="status-reason" name="reason" maxlength="500" placeholder="Required when setting status to Rejected">
+  <button class="btn mt" type="submit">Save decision &amp; notify vendor</button>
+</form>
+
+<section class="card document-history">
+  <div class="head"><div class="grow"><h2>History</h2><p class="sub">Activity recorded for this document.</p></div>
+    <span class="badge b-grey">{{ doc.logs|length }} event{{ '' if doc.logs|length == 1 else 's' }}</span></div>
+  {% if doc.logs %}<ol class="history-list">
+    {% for event in doc.logs %}<li class="history-event history-{{ event.level }}">
+      <span class="history-marker" aria-hidden="true"></span>
+      <div class="history-entry"><div class="history-message">{{ event.message }}</div>
+        <div class="history-meta">{{ event.created_at.strftime('%d %b %Y, %H:%M') }} UTC · {{ event.user.full_name if event.user and event.user.full_name else event.user.email if event.user else 'System' }}</div>
+      </div>
+    </li>{% endfor %}
+  </ol>{% else %}<p class="small">No activity recorded yet.</p>{% endif %}
+</section>
+{% endblock %}

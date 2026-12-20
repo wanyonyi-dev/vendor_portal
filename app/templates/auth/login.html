@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}{{ portal_theme.portal_name }}{% endblock %}
+{% block bodyattrs %}class="login-page"{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/supplier-login.css') }}">{% endblock %}
+{% block content %}
+<div class="supplier-login">
+  <header class="supplier-login-header">
+    <div class="supplier-brand">
+      {% if portal_logo_url %}
+        <img class="supplier-logo" src="{{ portal_logo_url }}" alt="{{ portal_theme.portal_owner_name or portal_theme.portal_name }}">
+      {% elif portal_theme.portal_owner_name %}
+        <span class="supplier-wordmark">{{ portal_theme.portal_owner_name }}</span>
+      {% else %}
+        <span class="supplier-wordmark">{{ portal_theme.portal_name }}</span>
+      {% endif %}
+    </div>
+    <div class="supplier-login-header-actions">
+      <div class="theme-switch" role="group" aria-label="Color theme">
+        <button class="theme-choice" type="button" data-theme-choice="light" aria-label="Use light mode" aria-pressed="true" title="Light mode">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+        </button>
+        <button class="theme-choice" type="button" data-theme-choice="dark" aria-label="Use dark mode" aria-pressed="false" title="Dark mode">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.2A8.5 8.5 0 0 1 8.8 3.8 8.5 8.5 0 1 0 20.2 15.2Z"/></svg>
+        </button>
+      </div>
+      <span class="supplier-secure-label"><i aria-hidden="true"></i> Secure workspace</span>
+    </div>
+  </header>
+
+  <main class="supplier-login-grid">
+    <section class="supplier-login-story" aria-label="Vendor portal overview">
+      <span class="supplier-section-label">01 / Vendor document control</span>
+      <h1>Every order. <em>Clear status.</em></h1>
+      <p class="supplier-story-description">{{ portal_theme.tagline }}</p>
+
+      <ul class="supplier-feature-grid" aria-label="Portal capabilities">
+        <li><span>01</span> Track purchase order status</li>
+        <li><span>02</span> Review submitted documents</li>
+        <li><span>03</span> Upload invoices and delivery notes</li>
+        <li><span>04</span> Follow goods in transit</li>
+      </ul>
+
+      <div class="supplier-document-preview" aria-label="Sample purchase order preview">
+        <div class="supplier-document-sheet">
+          <header>
+            <span class="document-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M7 3.5h7l3 3v14H7z"/><path d="M14 3.5v3h3M9.5 11h5M9.5 14h5M9.5 17h3"/></svg>
+            </span>
+            <div><strong>Purchase order</strong><small>Sample · LPO-00123</small></div>
+          </header>
+          <div class="document-line"><span>Order value</span><b>450,000</b></div>
+          <div class="document-line"><span>Invoice</span><b>Pending</b></div>
+          <div class="document-line"><span>Delivery note</span><b>Received</b></div>
+          <div class="document-total"><span>Status</span><strong>In transit</strong></div>
+        </div>
+        <div class="supplier-status-seal" aria-label="Document status: in transit">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>
+          <span>In transit</span>
+        </div>
+      </div>
+    </section>
+
+    <aside class="supplier-login-panel">
+      <section class="supplier-card" aria-labelledby="sign-in-heading">
+        <header class="supplier-card-header">
+          <span>02 / Workspace access</span>
+          <h2 id="sign-in-heading">Sign in</h2>
+          <p>Continue to your organization's vendor workspace.</p>
+        </header>
+
+        <form method="post" class="supplier-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="supplier-field">
+            <label for="email">Email address</label>
+            <input id="email" name="email" type="email" required autofocus autocomplete="username" placeholder="you@organization.com">
+          </div>
+          <div class="supplier-field">
+            <div class="supplier-password-label">
+              <label for="password">Password</label>
+              <a href="{{ url_for('auth.forgot') }}">Forgot password?</a>
+            </div>
+            <div class="password-wrap">
+              <input id="password" name="password" type="password" required autocomplete="current-password" placeholder="Enter your password">
+              <button id="toggle-password" type="button" aria-label="Show password" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.3-6 9.5-6 9.5 6 9.5 6-3.3 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/><path class="eye-slash" d="m4 4 16 16"/></svg>
+              </button>
+            </div>
+          </div>
+          <label class="supplier-remember"><input type="checkbox" name="remember"> Keep me signed in</label>
+          <button class="supplier-submit" type="submit">
+            <span>Sign in to your workspace</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+        </form>
+
+        <footer class="supplier-card-footer">
+          Need access?
+          {% if portal_theme.support_email %}
+            <a href="mailto:{{ portal_theme.support_email }}">Contact your organization administrator</a>.
+          {% else %}
+            Contact your organization administrator.
+          {% endif %}
+        </footer>
+      </section>
+    </aside>
+  </main>
+</div>
+{% endblock %}

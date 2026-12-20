@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <meta name="color-scheme" content="light dark">
+  <meta name="supported-color-schemes" content="light dark">
+  <style>
+    @media (prefers-color-scheme: dark) {
+      .email-bg { background-color: #101613 !important; }
+      .email-card { background-color: #19211d !important; border-color: #37443d !important; }
+      .email-text { color: #e7ede9 !important; }
+      .email-muted { color: #a6b2aa !important; }
+      .email-divider { border-color: #37443d !important; }
+    }
+    @media screen and (max-width: 600px) {
+      .email-shell { width: 100% !important; }
+      .email-pad { padding-left: 20px !important; padding-right: 20px !important; }
+    }
+  </style>
+</head>
+<body class="email-bg" style="margin:0;padding:0;background-color:{{ theme.brand_bg }};font-family:Arial,Helvetica,sans-serif;color:{{ theme.text }};">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="{{ theme.brand_bg }}" class="email-bg" style="width:100%;background-color:{{ theme.brand_bg }};">
+    <tr><td align="center" style="padding:32px 12px;">
+      <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" class="email-shell email-card" bgcolor="{{ theme.brand_surface }}" style="width:100%;max-width:600px;background-color:{{ theme.brand_surface }};border:1px solid {{ theme.border }};border-radius:12px;overflow:hidden;">
+        <tr><td class="email-pad" bgcolor="{{ theme.email_header_color }}" style="padding:24px 32px;background-color:{{ theme.email_header_color }};color:#ffffff;">
+          <div style="font-size:19px;font-weight:700;line-height:1.3;color:#ffffff;">{{ theme.portal_name }}</div>
+          {% if theme.tagline %}<div style="padding-top:5px;font-size:12px;line-height:1.5;color:#ffffff;opacity:.88;">{{ theme.tagline }}</div>{% endif %}
+        </td></tr>
+        <tr><td class="email-pad email-text" style="padding:30px 32px 26px;color:{{ theme.text }};">
+          {% block email_content %}{% endblock %}
+        </td></tr>
+        <tr><td class="email-pad email-divider email-muted" style="padding:16px 32px;border-top:1px solid {{ theme.border }};color:{{ theme.text_muted }};font-size:11px;line-height:1.5;">
+          This message was sent by {{ theme.portal_name }}. If you did not expect it, you can ignore this email.
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>

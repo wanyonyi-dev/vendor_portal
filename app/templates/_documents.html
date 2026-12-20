@@ -1,0 +1,19 @@
+{% macro status_badge(status) -%}
+<span class="badge b-{{ {'New':'blue','In transit':'amber','Delivered':'green','Invoiced':'grey','Rejected':'red','Extracted':'green','Needs review':'amber','Failed':'red','Processing':'blue','Not required':'grey'}.get(status, 'grey') }}">{{ status }}</span>
+{%- endmacro %}
+
+{% macro document_table(documents, enhanced=true) -%}
+<div class="card tight">
+  <table{% if enhanced %} data-datatable data-export-title="Documents"{% endif %}>
+    <thead><tr><th>Document</th><th>LPO</th><th>Type</th><th>Reference</th><th>Status</th><th>Extraction</th><th>Uploaded</th><th class="no-export"></th></tr></thead>
+    <tbody>
+    {% for doc in documents %}
+      <tr><td><a href="{{ url_for('main.document', document_id=doc.id) }}"><b>{{ doc.original_filename }}</b></a></td>
+      <td>{{ doc.lpo.number if doc.lpo else '—' }}</td><td>{{ doc.document_type }}</td><td>{{ doc.reference or '—' }}</td><td>{{ status_badge(doc.status) }}</td>
+      <td>{{ status_badge(doc.extraction_status) if doc.document_type in ('Invoice', 'Delivery note', 'Estimate') else '—' }}</td>
+      <td>{{ doc.created_at.strftime('%d %b %Y') }}</td><td><a class="btn sec sm" href="{{ url_for('main.document_preview', document_id=doc.id) }}">Preview</a></td></tr>
+    {% else %}<tr><td colspan="8" class="small">No documents found.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{%- endmacro %}

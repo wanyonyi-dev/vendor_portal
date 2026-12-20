@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_documents.html" import status_badge %}
+{% block title %}Estimates{% endblock %}
+{% block content %}
+<div class="head"><div class="grow"><h1>Estimates</h1><p class="sub">Upload estimates or quotations as PDFs and keep the original available to view.</p></div></div>
+
+<form method="post" enctype="multipart/form-data" class="card">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <h2>Upload an estimate</h2>
+  <div class="grid g2">
+    <div><label for="estimate-file">Estimate PDF *</label><input id="estimate-file" name="file" type="file" accept=".pdf,application/pdf" required>
+      <p class="hint">The uploaded PDF is kept unchanged for preview and download.</p></div>
+    <div><label for="estimate-reference">Estimate reference</label><input id="estimate-reference" name="reference" maxlength="100" placeholder="Optional reference number"></div>
+    <div><label for="estimate-lpo">Related LPO</label><select id="estimate-lpo" name="lpo_id"><option value="">No LPO yet</option>
+      {% for lpo in lpos %}<option value="{{ lpo.id }}">{{ lpo.number }}{% if lpo.description %} · {{ lpo.description }}{% endif %}</option>{% endfor %}
+    </select></div>
+  </div>
+  <div class="mt"><label for="estimate-notes">Notes</label><textarea id="estimate-notes" name="notes" maxlength="4000" rows="3"></textarea></div>
+  <button class="btn mt" type="submit">Upload estimate</button>
+</form>
+
+<h2>Uploaded estimates</h2>
+<div class="card tight"><table data-datatable data-export-title="Estimates">
+  <thead><tr><th>Original file</th><th>Reference</th><th>Related LPO</th><th>Status</th><th>Extraction</th><th>Uploaded</th><th class="no-export"></th></tr></thead>
+  <tbody>
+  {% for doc in pagination %}
+    <tr>
+      <td><a href="{{ url_for('main.document', document_id=doc.id) }}"><b>{{ doc.original_filename }}</b></a></td>
+      <td>{{ doc.reference or '—' }}</td><td>{{ doc.lpo.number if doc.lpo else '—' }}</td>
+      <td>{{ status_badge(doc.status) }}</td><td>{{ status_badge(doc.extraction_status) }}</td><td>{{ doc.created_at.strftime('%d %b %Y') }}</td>
+      <td><a class="btn sec sm" href="{{ url_for('main.document_preview', document_id=doc.id) }}">Preview original</a>
+        <a class="btn sec sm" href="{{ url_for('main.download', document_id=doc.id) }}">Download</a></td>
+    </tr>
+  {% else %}<tr><td colspan="7" class="small">No estimates uploaded yet.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

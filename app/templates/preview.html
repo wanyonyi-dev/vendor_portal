@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Preview {{ doc.original_filename }}{% endblock %}
+{% block content %}
+<div class="head">
+  <div class="grow"><p class="sub"><a href="{{ url_for('admin.document_review', document_id=doc.id) if current_user.is_super and not vendor else url_for('main.document', document_id=doc.id) }}">← Document details</a></p>
+  <h1>Document preview</h1><p class="sub">{{ doc.original_filename }}</p></div>
+  <a class="btn sec" href="{{ url_for('main.download', document_id=doc.id) }}">Download</a>
+</div>
+<section class="card document-preview">
+  {% if preview.kind == 'pdf' %}
+    <div class="preview-controls">
+      {% if preview.page > 1 %}<a class="btn sec sm" href="{{ url_for('main.document_preview', document_id=doc.id, page=preview.page - 1) }}">Previous</a>{% endif %}
+      <span>Page {{ preview.page }} of {{ preview.pages }}</span>
+      {% if preview.page < preview.pages %}<a class="btn sec sm" href="{{ url_for('main.document_preview', document_id=doc.id, page=preview.page + 1) }}">Next</a>{% endif %}
+    </div>
+    <img class="preview-image" src="{{ url_for('main.preview_page', document_id=doc.id, page=preview.page) }}" alt="PDF page {{ preview.page }}">
+  {% elif preview.kind == 'image' %}
+    <img class="preview-image" src="{{ url_for('main.preview_media', document_id=doc.id) }}" alt="{{ doc.original_filename }}">
+  {% elif preview.kind == 'video' %}
+    <video class="preview-video" controls preload="metadata" src="{{ url_for('main.preview_media', document_id=doc.id) }}">
+      Your browser cannot play this video. Use Download to open it.
+    </video>
+    <p class="hint">If your browser cannot play the video format, download it to view it.</p>
+  {% elif preview.kind == 'word' %}
+    <div class="preview-paper">
+    {% for block in preview.blocks %}
+      {% if block.kind == 'paragraph' %}<p>{{ block.text }}</p>
+      {% else %}<div class="preview-table"><table><tbody>{% for row in block.rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>{% endif %}
+    {% endfor %}
+    </div>
+    <p class="hint">Text and tables are shown. Word formatting may differ from the original.</p>
+  {% elif preview.kind == 'sheet' %}
+    {% if preview.sheets %}<div class="preview-controls">
+      {% for name in preview.sheets %}<a class="btn {{ 'sec' if loop.index0 != preview.sheet else '' }} sm" href="{{ url_for('main.document_preview', document_id=doc.id, sheet=loop.index0) }}">{{ name }}</a>{% endfor %}
+    </div>{% endif %}
+    <div class="preview-table"><table><tbody>{% for row in preview.rows %}<tr>{% for cell in row %}<td>{{ cell if cell is not none else '' }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+    <p class="hint">Preview shows up to 200 rows and 30 columns per sheet.</p>
+  {% elif preview.kind == 'text' %}
+    <pre class="preview-text">{{ preview.text }}</pre>
+    <p class="hint">Text preview shows up to 100,000 characters.</p>
+  {% else %}
+    <p>Preview is unavailable for this file. You can still download the original document.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,552 @@
+{
+  "header": {
+    "document_types": {
+      "credit_note": [
+        "Credit Note",
+        "Credit Memo",
+        "Credit Voucher"
+      ],
+      "estimate": [
+        "Estimate",
+        "Quotation",
+        "Quote"
+      ],
+      "delivery_note": [
+        "Delivery Note",
+        "Delivery Docket",
+        "Goods Received Note"
+      ],
+      "invoice": [
+        "Invoice",
+        "Tax Invoice",
+        "Sales Invoice",
+        "Purchase Invoice"
+      ]
+    },
+    "document_number": {
+      "keys": [
+        "Invoice No.",
+        "Credit Note #.",
+        "Credit Note #",
+        "Estimate No.",
+        "Quotation No.",
+        "Quote No.",
+        "Delivery Note No.",
+        "Document No.",
+        "Invoice Number",
+        "Invoice #",
+        "Tax Invoice No.",
+        "Delivery Note #",
+        "DN No.",
+        "Invoice No",
+        "INVOICE NO",
+        "Invoice Ref",
+        "#"
+      ],
+      "patterns": [
+        "[0-9]{2,8}",
+        "[a-zA-Z0-9]{2,8}",
+        "[A-Z]{2,5}-\\d{3,8}",
+        "[A-Z]{2,6}[/-]\\d{4}[/-]\\d{3,8}",
+        "[A-Za-z0-9]{2,10}(?:[/-][A-Za-z0-9]{1,10}){1,3}",
+        "#?[A-Z]{2,6}\\d{3,10}"
+      ],
+      "display": [
+        "inline",
+        "block"
+      ]
+    },
+    "document_date": {
+      "keys": [
+        "Invoice date",
+        "Document date",
+        "Issue date",
+        "Estimate date",
+        "Quotation date",
+        "Delivery date",
+        "Date",
+        "Invoice Date",
+        "Date of Issue",
+        "Delivery Note Date"
+      ],
+      "patterns": [
+        "\\d{4}[-/]\\d{1,2}[-/]\\d{1,2}",
+        "\\d{1,2}[- ](?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*[- ,]+(?:\\d{4}|\\d{2})",
+        "(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\\s+\\d{1,2},?\\s+(?:\\d{4}|\\d{2})",
+        "\\d{1,2}[./-]\\d{1,2}[./-]\\d{4}",
+        "\\d{1,2}[./-]\\d{1,2}[./-]\\d{2}(?!\\d)"
+      ],
+      "display": [
+        "block",
+        "inline"
+      ]
+    },
+    "order_date": {
+      "keys": [
+        "Order Date",
+        "Order date"
+      ],
+      "patterns": [
+        "\\d{1,2}[./-]\\d{1,2}[./-]\\d{4}",
+        "\\d{4}[-/]\\d{1,2}[-/]\\d{1,2}",
+        "\\d{1,2}[./-]\\d{1,2}[./-]\\d{2}(?!\\d)",
+        "\\d{1,2}\\s[A-Za-z]{3,9}\\s\\d{4}"
+      ],
+      "display": [
+        "block",
+        "inline"
+      ]
+    },
+    "due_date": {
+      "keys": [
+        "Due date",
+        "Due Date",
+        "Payment due",
+        "Payment Due"
+      ],
+      "patterns": [
+        "\\d{1,2}[./-]\\d{1,2}[./-]\\d{4}",
+        "\\d{4}[-/]\\d{1,2}[-/]\\d{1,2}",
+        "\\d{1,2}[./-]\\d{1,2}[./-]\\d{2}(?!\\d)",
+        "\\d{1,2}\\s[A-Za-z]{3,9}\\s\\d{4}"
+      ],
+      "display": [
+        "block",
+        "inline"
+      ]
+    },
+    "payment_terms": {
+      "keys": [
+        "Payment Term",
+        "Payment Terms",
+        "Terms"
+      ],
+      "patterns": [],
+      "display": "inline"
+    },
+    "po_number": {
+      "keys": [
+        "LPO No.",
+        "LPO Number",
+        "LPO",
+        "PO No.",
+        "PO Number",
+        "Purchase Order No.",
+        "Purchase Order",
+        "Order No.",
+        "Your Ref",
+        "Customer Reference",
+        "Customer Ref",
+        "Client Ref",
+        "Buyer Ref"
+      ],
+      "patterns": [
+        "[A-Za-z]{0,5}[-/]?\\d{3,10}"
+      ],
+      "display": [
+        "inline",
+        "block"
+      ],
+      "note": "Buyer's order number. May be absent. The LPO chosen at upload is the primary link."
+    },
+    "sales_order_ref": {
+      "keys": [
+        "SO",
+        "Sales Order",
+        "Source",
+        "Order Ref"
+      ],
+      "patterns": [
+        "[A-Za-z]{0,5}[-/]?\\d{3,10}"
+      ],
+      "display": [
+        "inline",
+        "block"
+      ],
+      "note": "Supplier's own sales order. Not the buyer's LPO."
+    },
+    "vendor_name": {
+      "keys": [
+        "Vendor",
+        "Supplier",
+        "Bill From",
+        "Sold By"
+      ],
+      "patterns": [],
+      "display": [
+        "inline",
+        "block"
+      ],
+      "note": "Often unlabeled letterhead. In ERP-generated documents the letterhead is the document owner, not the issuer. Verify against the logged-in vendor instead of trusting it."
+    },
+    "bill_to": {
+      "keys": [
+        "Invoice To",
+        "Bill To",
+        "Customer",
+        "Sold To"
+      ],
+      "patterns": [],
+      "display": [
+        "block",
+        "inline"
+      ]
+    },
+    "ship_to": {
+      "keys": [
+        "Ship to",
+        "Ship To",
+        "Deliver To",
+        "Delivery Address"
+      ],
+      "patterns": [],
+      "display": [
+        "block",
+        "inline"
+      ]
+    },
+    "tax_pin": {
+      "keys": [
+        "PIN",
+        "PIN No.",
+        "KRA PIN",
+        "Tax PIN"
+      ],
+      "patterns": [
+        "[AP]\\d{9}[A-Z]"
+      ],
+      "display": "inline",
+      "match_anywhere": true,
+      "multiple": true,
+      "note": "A document can show two PINs (issuer and customer). Decide which party each belongs to before using it."
+    },
+    "currency": {
+      "keys": [
+        "Currency"
+      ],
+      "patterns": [
+        "KES",
+        "KSH",
+        "USD",
+        "EUR",
+        "GBP"
+      ],
+      "display": "inline"
+    }
+  },
+  "items": {
+    "head": [
+      "Description",
+      "Qty",
+      "Rate",
+      "Discount",
+      "Amt"
+    ],
+    "head_1": [
+      "DESCRIPTION",
+      "QTY",
+      "AMOUNT"
+    ],
+    "head_2": [
+      "Code",
+      "Description",
+      "Qty",
+      "Rate",
+      "Discount",
+      "Amt"
+    ],
+    "head_3": [
+      "Sr.",
+      "Description",
+      "Quantity",
+      "Unit Price",
+      "Taxes",
+      "Price"
+    ],
+    "head_4": [
+      "items",
+      "Unit price",
+      "Quantity",
+      "Tax",
+      "Discount",
+      "Total"
+    ],
+    "head_5": [
+      "items",
+      "Unit price",
+      "Quantity",
+      "Discount",
+      "Total"
+    ],
+    "head_mapping": {
+      "item_code": [
+        "#",
+        "Code",
+        "SR No.",
+        "Item Code",
+        "Product Code",
+        "SKU"
+      ],
+      "row_number": [
+        "Sr.",
+        "Sr",
+        "S.No.",
+        "S/N"
+      ],
+      "class_code": [
+        "HS Code",
+        "HSCode",
+        "Class Code"
+      ],
+      "description": [
+        "Description",
+        "Items",
+        "Item",
+        "Item Description",
+        "Particulars"
+      ],
+      "quantity": [
+        "Quantity",
+        "Qty",
+        "Qty."
+      ],
+      "unit_price": [
+        "Unit Price",
+        "Rate",
+        "Price",
+        "Unit Cost"
+      ],
+      "discount_amount": [
+        "Disc",
+        "Discount",
+        "Discount Amount"
+      ],
+      "tax_amount": [
+        "Tax",
+        "Taxes",
+        "VAT",
+        "VAT Amt",
+        "Tax Amount"
+      ],
+      "tax_rate": [
+        "Tax Rate",
+        "Tax %",
+        "VAT Rate"
+      ],
+      "amount": [
+        "Total",
+        "Line Total",
+        "Amount",
+        "Amt",
+        "Net Amount"
+      ]
+    },
+    "column_disambiguation": [
+      {
+        "when_headings_include": [
+          "Unit Price"
+        ],
+        "map": {
+          "Price": "line_total",
+          "Amount": "line_total"
+        }
+      },
+      {
+        "when_headings_include": [
+          "Rate"
+        ],
+        "map": {
+          "Amount": "line_total",
+          "Amt": "line_total"
+        }
+      }
+    ],
+    "set_options": {
+      "head_4": {
+        "tax_column_unreliable": true,
+        "derive_tax": "line_total - (quantity * price)"
+      }
+    },
+    "layout": {
+      "column_detection": "header_x_positions",
+      "keep_empty_cells": true,
+      "merge_wrapped_rows": true,
+      "merge_wrapped_numbers": true
+    }
+  },
+  "footer": {
+    "page_end": [
+      "TOTAL",
+      "Total Amt Due"
+    ],
+    "totals": [
+      "TOTAL",
+      "Total Amt Due"
+    ],
+    "totals_map": {
+      "subtotal": [
+        "Subtotal",
+        "Sub Total",
+        "Sub-Total",
+        "Untaxed Amount",
+        "Net Total"
+      ],
+      "tax": [
+        "VAT",
+        "VAT Liability",
+        "Taxes",
+        "Tax",
+        "Total Tax"
+      ],
+      "total": [
+        "Total",
+        "Grand Total",
+        "Total Amt Due",
+        "Amount Total"
+      ],
+      "amount_due": [
+        "Amount Due",
+        "Balance Due",
+        "Due Amount",
+        "Balance"
+      ]
+    },
+    "tax_rate_pattern": "(\\d{1,2}(?:\\.\\d+)?)\\s?%",
+    "match": {
+      "whole_word": true,
+      "case_sensitive": false,
+      "prefer": "last"
+    }
+  },
+  "sections": {
+    "payments": {
+      "keys": [
+        "Payment History",
+        "Payments Received"
+      ],
+      "head": [
+        "Sr.",
+        "Date",
+        "Method",
+        "Ref.",
+        "Amount"
+      ],
+      "treat_as": "payments_not_items"
+    },
+    "exclude": [
+      "Bank Details",
+      "Terms and Conditions"
+    ]
+  },
+  "ignore_lines": [
+    "^Page:?\\s*\\d+\\s*/\\s*\\d+$",
+    "^\\d+\\s*/\\s*\\d+$",
+    "^Phone:.*\\|.*Email:.*$",
+    "^Bylon ERP.*$",
+    "^Talk to us:.*$",
+    "^Powered by.*$"
+  ],
+  "header_matching": {
+    "fuzzy": true,
+    "max_edit_distance": 1,
+    "ignore_overlay_text": [
+      "Logo"
+    ]
+  },
+  "blueprint": {
+    "types": {
+      "credit_note": [
+        "CREDIT NOTE"
+      ],
+      "type_1": [
+        "Patient Name:",
+        "Invoice To"
+      ]
+    }
+  },
+  "normalization": {
+    "currency_prefixes": [
+      "KES",
+      "KSH",
+      "Ksh",
+      "USD",
+      "EUR",
+      "GBP",
+      "$",
+      "€",
+      "£"
+    ],
+    "currency_symbols": {
+      "$": "USD",
+      "€": "EUR",
+      "£": "GBP",
+      "KES": "KES",
+      "KSH": "KES",
+      "Ksh": "KES"
+    },
+    "strip_units": [
+      "Pcs",
+      "PCS",
+      "Pc",
+      "Pkts",
+      "Pkt",
+      "Nos",
+      "Kgs",
+      "Kg",
+      "Ltrs",
+      "Ltr",
+      "Mtrs",
+      "Box",
+      "Boxes",
+      "Rolls",
+      "Sets",
+      "Ctns",
+      "Bags",
+      "Tins",
+      "Drums"
+    ],
+    "strip_leading_hash": true,
+    "date_order": "dmy",
+    "two_digit_year_pivot": 70,
+    "number_format": {
+      "thousands": ",",
+      "decimal": "."
+    },
+    "split_code_description": {
+      "enabled": true,
+      "styles": [
+        {
+          "name": "bracket",
+          "pattern": "^\\[(.+?)\\]\\s*(.*)$"
+        }
+      ],
+      "dash_style": {
+        "enabled": true,
+        "separator": " - ",
+        "code_pattern": "^[A-Z]{0,4}\\d{3,6}$",
+        "note": "Split only when the text before the separator looks like a code, so 'PU FOAM - UNIVERSAL...' stays whole."
+      }
+    }
+  },
+  "validation": {
+    "tolerance": {
+      "line": 0.10,
+      "document": 1.00
+    },
+    "line_total_basis": "auto",
+    "line_total_basis_note": "If the lines sum to the subtotal the line totals exclude tax (Odoo style). If they sum to the document total they include tax (Bylon ERP style). Check whichever applies.",
+    "required_fields": [
+      "document_number",
+      "document_date",
+      "total"
+    ],
+    "checks": [
+      "lines_sum_matches_subtotal_or_total",
+      "subtotal_plus_tax_equals_total",
+      "po_matches_selected_lpo",
+      "issuer_matches_portal_vendor",
+      "bill_to_matches_buyer",
+      "duplicate_document_number"
+    ]
+  }
+}

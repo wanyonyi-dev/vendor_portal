@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Payments{% endblock %}
+{% block content %}
+<h1>Payments</h1><p class="sub">Posted payments imported from Dynamics for your vendor.</p>
+<form method="get" class="card"><div class="grid g2">
+  <div><label for="payment-status">Status</label><select id="payment-status" name="status">
+    <option value="">All statuses</option>{% for status in statuses %}<option value="{{ status }}" {{ 'selected' if status == selected_status }}>{{ status }}</option>{% endfor %}
+  </select></div></div><button class="btn sec mt" type="submit">Filter</button>
+</form>
+<div class="card tight"><table data-datatable data-export-title="Payments">
+  <thead><tr><th>Payment number</th><th>Posting date</th><th>Payment date</th><th>LPO</th><th>Invoice</th><th>Method</th><th>Bank reference</th><th>Status</th><th class="num">Amount</th><th class="no-export"></th></tr></thead>
+  <tbody>{% for payment in rows %}<tr>
+    <td><a href="{{ url_for('main.payment_remittance', payment_id=payment.id) }}"><b>{{ payment.payment_number }}</b></a></td><td>{{ payment.posting_date or '—' }}</td><td>{{ payment.payment_date or '—' }}</td>
+    <td>{% if payment.lpo %}<a href="{{ url_for('main.lpo_detail', lpo_id=payment.lpo.id) }}">{{ payment.lpo.number }}</a>{% else %}—{% endif %}</td>
+    <td><a href="{{ url_for('main.document', document_id=payment.invoice_document_id) }}">{{ payment.invoice_reference or payment.invoice_document.original_filename }}</a></td><td>{{ payment.payment_method or '—' }}</td>
+    <td>{{ payment.bank_reference or '—' }}</td><td>{{ payment.status }}</td>
+    <td class="num">{{ payment.currency }} {{ '{:,.2f}'.format(payment.amount) }}</td>
+    <td><a class="btn sec sm" href="{{ url_for('main.payment_remittance', payment_id=payment.id) }}">Remittance</a></td>
+  </tr>{% else %}<tr><td colspan="10" class="small">No payments have been posted for this vendor.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

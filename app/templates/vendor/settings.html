@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Vendor profile{% endblock %}
+{% block content %}
+<h1>Vendor profile</h1><p class="sub">Manage your vendor details.</p>
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="card"><h2>Vendor identity</h2><div class="grid g3">
+    <div><label for="name">Legal name</label><input id="name" name="name" value="{{ c.name }}" maxlength="200" required></div>
+    <div><label for="tax-pin">Tax ID / PIN</label><input id="tax-pin" name="tax_pin" value="{{ c.tax_pin or '' }}" maxlength="20"></div>
+    <div><label for="phone">Phone</label><input id="phone" name="phone" value="{{ c.phone or '' }}" maxlength="40"></div>
+    <div><label for="address">Registered address</label><input id="address" name="address" value="{{ c.address or '' }}" maxlength="255"></div>
+  </div></div>
+  {% set details = c.vendor_details or {} %}
+  {% for heading, fields in field_groups %}
+  <div class="card"><h2>{{ heading }}</h2><div class="grid g3">
+    {% for key, label, kind in fields %}
+    <div><label for="field-{{ key }}">{{ label }}</label>
+    {% if kind == 'textarea' %}<textarea id="field-{{ key }}" name="{{ key }}" maxlength="4000">{{ details.get(key, '') }}</textarea>
+    {% else %}<input id="field-{{ key }}" name="{{ key }}" type="{{ kind }}" value="{{ details.get(key, '') }}" maxlength="255">{% endif %}</div>
+    {% endfor %}
+  </div></div>
+  {% endfor %}
+  <button class="btn" type="submit">Save profile</button>
+</form>
+{% endblock %}

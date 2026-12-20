@@ -1,0 +1,92 @@
+{% macro extraction_section(doc, can_edit=true) %}
+{% if doc.document_type in ('Invoice', 'Delivery note', 'Estimate') %}
+{% set editable = can_edit %}
+<section class="card">
+  <div class="head"><div class="grow"><h2>Extracted details</h2><p class="sub">The original upload remains available above.</p></div>
+    <span class="badge b-{{ {'Extracted':'green','Needs review':'amber','Failed':'red','Processing':'blue'}.get(doc.extraction_status, 'grey') }}">{{ doc.extraction_status }}</span></div>
+  {% if doc.extraction_error %}<p class="flash error">{{ doc.extraction_error }}</p>{% endif %}
+  {% if doc.extraction %}
+  <dl class="kv"><dt>Document reference</dt><dd>{{ doc.extraction.document_number or '—' }}</dd>
+    <dt>Related reference</dt><dd>{{ doc.extraction.reference_number or '—' }}</dd>
+    <dt>Document date</dt><dd>{{ doc.extraction.document_date.strftime('%d %b %Y') if doc.extraction.document_date else '—' }}</dd>
+    <dt>Counterparty PIN</dt><dd>{{ doc.extraction.counterparty_pin or '—' }}</dd>
+    <dt>Total on document</dt><dd class="document-total">{{ doc.extraction.total_amount|money }}</dd>
+    <dt>Dates found</dt><dd>{{ doc.extraction.dates_found|join(', ') if doc.extraction.dates_found else '—' }}</dd>
+    <dt>Template used</dt><dd>{{ doc.extraction.template_used or 'Built-in rules' }}</dd>
+    {% set diagnostics = (doc.extraction.metadata_json or {}).get('extraction_diagnostics', {}) %}
+    {% if diagnostics %}<dt>Extraction engine</dt><dd>{{ diagnostics.get('engine', '—') }}</dd>
+    <dt>Quality score</dt><dd>{{ diagnostics.get('quality_score', '—') }} / 100</dd>
+    <dt>Layout fingerprint</dt><dd><code>{{ diagnostics.get('layout_fingerprint', '—') }}</code></dd>{% endif %}</dl>
+  {% if doc.extraction.warnings %}<div class="flash warning"><ul>{% for warning in doc.extraction.warnings %}<li>{{ warning }}</li>{% endfor %}</ul></div>{% endif %}
+  <div class="card tight extracted-items"><table><thead><tr><th class="line-no">Line</th><th>Item code</th><th>Description</th><th class="num">Quantity</th><th>Unit</th><th class="num">Unit price</th><th class="num">Discount</th><th class="num">Tax</th><th class="num">Line total</th><th>Class hint</th></tr></thead>
+    <tbody>{% for item in doc.extraction.items %}<tr><td class="line-no">{{ item.line_no }}</td><td>{{ item.item_code or '—' }}</td><td class="item-description">{{ item.description }}</td><td class="num">{{ item.quantity|qty }}</td><td>{{ item.unit or '—' }}</td><td class="num">{{ item.unit_price|money }}</td><td class="num">{{ item.discount_amount|money if item.discount_amount is not none else '—' }}</td><td class="num">{{ item.tax_amount|money if item.tax_amount is not none else (item.tax_rate|string ~ '%' if item.tax_rate is not none else '—') }}</td><td class="num item-amount">{{ item.line_total|money }}</td><td>{{ item.class_hint or '—' }}</td></tr>
+      {% else %}<tr><td colspan="10" class="small">No line items were extracted.</td></tr>{% endfor %}</tbody></table></div>
+  {% else %}<p class="small">No structured extraction result is available yet.</p>{% endif %}
+
+  <div class="row mt">
+    <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="extract">
+      <button class="btn sec" type="submit">Run extraction again</button></form>
+    {% if editable %}
+    <button class="btn sec" type="button" id="toggle-extraction-editor" aria-expanded="false" aria-controls="extraction-editor">
+      {{ 'Edit extracted details' if doc.extraction else 'Enter details manually' }}
+    </button>
+    {% endif %}
+  </div>
+
+  {% if editable %}
+  <form method="post" class="mt" id="extraction-editor" hidden>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="save_extraction">
+    <h3>Edit extracted details</h3>
+    <div class="grid g3">
+      <div><label for="ext-doc-number">Document reference</label><input id="ext-doc-number" name="document_number" maxlength="100" value="{{ doc.extraction.document_number or '' if doc.extraction else '' }}"></div>
+      <div><label for="ext-ref-number">Related reference</label><input id="ext-ref-number" name="reference_number" maxlength="100" value="{{ doc.extraction.reference_number or '' if doc.extraction else '' }}"></div>
+      <div><label for="ext-doc-date">Document date</label><input id="ext-doc-date" name="document_date" type="date" value="{{ doc.extraction.document_date.isoformat() if doc.extraction and doc.extraction.document_date else '' }}"></div>
+      <div><label for="ext-pin">Counterparty PIN</label><input id="ext-pin" name="counterparty_pin" maxlength="30" value="{{ doc.extraction.counterparty_pin or '' if doc.extraction else '' }}"></div>
+      <div><label for="ext-total">Total on document</label><input id="ext-total" name="total_amount" inputmode="decimal" value="{{ doc.extraction.total_amount if doc.extraction and doc.extraction.total_amount is not none else '' }}"></div>
+    </div>
+    <div class="card tight mt items">
+      <table>
+        <thead><tr><th>Item code</th><th>Description</th><th class="w-q">Qty</th><th>Unit</th><th class="w-p">Unit price</th><th class="w-p">Discount</th><th class="w-p">Tax</th><th class="w-a">Line total</th><th>Class hint</th><th></th></tr></thead>
+        <tbody id="extraction-edit-rows">
+          {% set existing_items = doc.extraction.items if doc.extraction else [] %}
+          {% for item in existing_items %}
+          <tr>
+            <td><input name="item_code" value="{{ item.item_code or '' }}" maxlength="100"></td>
+            <td><input name="item_description" value="{{ item.description }}" maxlength="500" required></td>
+            <td><input name="item_quantity" value="{{ item.quantity }}" inputmode="decimal"></td>
+            <td><input name="item_unit" value="{{ item.unit or '' }}" maxlength="40"></td>
+            <td><input name="item_unit_price" value="{{ item.unit_price if item.unit_price is not none else '' }}" inputmode="decimal"></td>
+            <td><input name="item_discount" value="{{ item.discount_amount if item.discount_amount is not none else '' }}" inputmode="decimal"></td>
+            <td><input name="item_tax" value="{{ item.tax_amount if item.tax_amount is not none else '' }}" inputmode="decimal"></td>
+            <td><input name="item_line_total" value="{{ item.line_total if item.line_total is not none else '' }}" inputmode="decimal"></td>
+            <td><input name="item_class_hint" value="{{ item.class_hint or '' }}" maxlength="20"></td>
+            <td><button class="btn red sm" type="button" data-remove-row>Remove</button></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <template id="extraction-row-template">
+      <tr>
+        <td><input name="item_code" maxlength="100"></td>
+        <td><input name="item_description" maxlength="500" required></td>
+        <td><input name="item_quantity" value="1" inputmode="decimal"></td>
+        <td><input name="item_unit" maxlength="40"></td>
+        <td><input name="item_unit_price" inputmode="decimal"></td>
+        <td><input name="item_discount" inputmode="decimal"></td>
+        <td><input name="item_tax" inputmode="decimal"></td>
+        <td><input name="item_line_total" inputmode="decimal"></td>
+        <td><input name="item_class_hint" maxlength="20"></td>
+        <td><button class="btn red sm" type="button" data-remove-row>Remove</button></td>
+      </tr>
+    </template>
+    <div class="row mt">
+      <button class="btn sec sm" type="button" id="add-extraction-row">+ Add line item</button>
+      <button class="btn" type="submit">Save extracted details</button>
+    </div>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+{% endmacro %}

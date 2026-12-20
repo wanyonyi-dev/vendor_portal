@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ c.name if c else 'New vendor' }}{% endblock %}
+{% block content %}
+{% set details = (c.vendor_details or {}) if c else {} %}
+{% macro val(key, fallback='') %}{{ form.get(key, '') if form else (fallback or '') }}{% endmacro %}
+<h1>{{ c.name if c else 'New vendor' }}</h1>
+<p class="sub"><a href="{{ url_for('admin.vendors') }}">← All vendors</a></p>
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="card">
+    <h2>Vendor identity</h2>
+    <div class="grid g3">
+      <div><label for="vendor-name">Legal name *</label><input id="vendor-name" name="name" value="{{ val('name', c.name if c else '') }}" maxlength="200" required></div>
+      <div><label for="tax-pin">Tax ID / PIN</label><input id="tax-pin" name="tax_pin" value="{{ val('tax_pin', c.tax_pin if c else '') }}" maxlength="20"></div>
+      <div><label for="vendor-phone">Primary phone</label><input id="vendor-phone" name="phone" type="tel" value="{{ val('phone', c.phone if c else '') }}" maxlength="40"></div>
+      <div><label for="vendor-address">Registered address</label><input id="vendor-address" name="address" value="{{ val('address', c.address if c else '') }}" maxlength="255"></div>
+      {% if c %}<div><label for="vendor-status">Status</label><select id="vendor-status" name="is_active"><option value="1" {{ 'selected' if c.is_active }}>Active</option><option value="0" {{ 'selected' if not c.is_active }}>Suspended</option></select></div>{% endif %}
+    </div>
+  </div>
+  {% for heading, fields in field_groups %}
+  <div class="card">
+    <h2>{{ heading }}</h2>
+    <div class="grid g3">
+      {% for key, label, kind in fields %}
+      <div>
+        <label for="vendor-{{ key }}">{{ label }}</label>
+        {% if kind == 'textarea' %}
+        <textarea id="vendor-{{ key }}" name="{{ key }}" maxlength="4000">{{ val(key, details.get(key)) }}</textarea>
+        {% else %}
+        <input id="vendor-{{ key }}" name="{{ key }}" type="{{ kind }}" value="{{ val(key, details.get(key)) }}" maxlength="255">
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+  {% if not c %}
+  <div class="card">
+    <h2>Vendor administrator</h2>
+    <p class="hint">Optionally invite the first administrator to the vendor workspace.</p>
+    <div class="grid g3">
+      <div><label for="first-name">First name</label><input id="first-name" name="first_name" value="{{ val('first_name') }}"></div>
+      <div><label for="last-name">Last name</label><input id="last-name" name="last_name" value="{{ val('last_name') }}"></div>
+      <div><label for="admin-email">Administrator email</label><input id="admin-email" type="email" name="admin_email" value="{{ val('admin_email') }}"></div>
+    </div>
+  </div>
+  {% endif %}
+  <button class="btn" type="submit">{{ 'Save vendor' if c else 'Create vendor' }}</button>
+</form>
+{% if c %}
+<div class="grid">
+  <div class="card"><h2>Users</h2><ul class="log">{% for u in users %}<li>{{ u.full_name }} · {{ u.role|replace('_',' ') }}{{ '' if u.is_active else ' (deactivated)' }}</li>{% endfor %}</ul></div>
+</div>
+{% endif %}
+{% endblock %}

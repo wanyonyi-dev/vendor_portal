@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}LPOs{% endblock %}
+{% block content %}
+<h1>LPOs</h1><p class="sub">Purchase orders available to your vendor.</p>
+<div class="card tight"><table data-datatable data-export-title="Purchase orders">
+  <thead><tr><th>LPO</th><th>Date</th><th>Description</th><th class="no-export">Documents</th></tr></thead>
+  <tbody>{% for lpo in rows %}<tr>
+    <td><a href="{{ url_for('main.lpo_detail', lpo_id=lpo.id) }}"><b>{{ lpo.number }}</b></a></td>
+    <td>{{ lpo.order_date or '—' }}</td><td>{{ lpo.description or '—' }}</td>
+    <td><a href="{{ url_for('main.documents', lpo_id=lpo.id) }}">Linked documents</a></td>
+  </tr>{% else %}<tr><td colspan="4">No LPOs available yet.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Upload documents{% endblock %}
+{% block content %}
+<h1>Upload documents</h1>
+<p class="sub">Upload invoices and delivery notes against an LPO, or submit an estimate PDF.</p>
+<form method="post" enctype="multipart/form-data" class="card" id="upload-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="grid g2">
+    <div><label for="lpo">LPO <span id="lpo-required">*</span></label><select id="lpo" name="lpo_id" required>
+      <option value="">Select an LPO</option>
+      {% for lpo in lpos %}<option value="{{ lpo.id }}">{{ lpo.number }}{% if lpo.description %} · {{ lpo.description }}{% endif %}</option>{% endfor %}
+    </select><p class="hint" id="lpo-hint">Invoices and delivery notes must be linked to an LPO.</p>{% if not lpos %}<p class="hint">No LPOs are available for this vendor yet.</p>{% endif %}</div>
+    <div><label for="document-type">Document type</label><select id="document-type" name="document_type" required>
+      {% for kind in types %}<option value="{{ kind }}" {{ 'selected' if kind == selected_type }}>{{ kind }}</option>{% endfor %}
+    </select></div>
+    <div><label for="reference">Reference</label><input id="reference" name="reference" maxlength="100" placeholder="Invoice or delivery reference"></div>
+  </div>
+  <div class="drop mt" id="drop">
+    <p><b>Choose documents to upload</b></p>
+    <input id="files" name="files" type="file" data-max-files="{{ limit }}" accept=".pdf,.png,.jpg,.jpeg,.mp4,.mov,.docx,.xlsx,.txt,.csv" multiple required>
+    <p class="hint" id="file-hint">PDF required for invoices, delivery notes and estimates. Text PDFs can be extracted; scanned PDFs need OCR first.</p>
+    <ul id="file-list" class="small"></ul>
+  </div>
+  <div class="mt"><label for="notes">Notes</label><textarea id="notes" name="notes" maxlength="4000" rows="3"></textarea></div>
+  <div class="mt"><button class="btn" id="upload-btn" type="submit">Upload documents</button></div>
+</form>
+{% endblock %}

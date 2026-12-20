@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Portal settings{% endblock %}
+{% block content %}
+<h1>Portal settings</h1>
+<p class="sub">Set portal colours, including primary buttons and the side menu.</p>
+<form method="post" enctype="multipart/form-data">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="card">
+    <h2>Identity</h2>
+    <div class="grid g3">
+      <div><label for="portal-name">Portal name</label><input id="portal-name" name="portal_name" value="{{ theme.portal_name }}" maxlength="100" required></div>
+      <div><label for="portal-owner-name">Portal owner name</label><input id="portal-owner-name" name="portal_owner_name" value="{{ theme.portal_owner_name }}" maxlength="200"></div>
+      <div><label for="support-email">Support email</label><input id="support-email" name="support_email" type="email" value="{{ theme.support_email }}"></div>
+    </div>
+    <label for="portal-tagline">Login page tagline</label>
+    <input id="portal-tagline" name="tagline" value="{{ theme.tagline }}" maxlength="240">
+    <p class="hint">The portal owner name and support email appear in the sign-in footer when provided.</p>
+    {% if portal_logo_url %}<div class="portal-logo-preview"><img src="{{ portal_logo_url }}" alt="Current portal logo"></div>{% endif %}
+    <label for="portal-logo-upload">Portal logo</label>
+    <input id="portal-logo-upload" name="portal_logo" type="file" accept="image/png,image/jpeg">
+    <p class="hint">Upload a PNG or JPG up to 2 MB.</p>
+    {% if portal_logo_url %}<label class="check"><input type="checkbox" name="remove_portal_logo" value="1"> Remove current logo</label>{% endif %}
+  </div>
+  <div class="card">
+    <h2>Theme colours</h2>
+    <div class="theme-colour-grid">
+      {% for key in colours %}
+      <div class="theme-colour-field">
+        <label for="colour-{{ key }}">{{ key|replace('_', ' ')|title }}</label>
+        <input class="theme-colour-picker" id="colour-{{ key }}" name="{{ key }}" type="color" value="{{ theme[key] }}">
+      </div>
+      {% endfor %}
+    </div>
+    <p class="hint">Text colours adjust automatically when needed to keep buttons and labels readable.</p>
+  </div>
+  <button class="btn" type="submit">Save portal settings</button>
+</form>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "base.html" %}{% block title %}My account{% endblock %}
+{% block content %}<h1>My account</h1><p class="sub">{{ current_user.email }} · {{ current_user.role|replace('_',' ')|title }}</p>
+<div class="grid g2">
+<form class="card" method="post"><h2>Profile</h2><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="form" value="profile">
+<div class="grid g2"><div><label>First name</label><input name="first_name" value="{{ current_user.first_name or '' }}"></div>
+<div><label>Last name</label><input name="last_name" value="{{ current_user.last_name or '' }}"></div></div>
+<div class="mt"><label>Email</label><input name="email" type="email" value="{{ current_user.email }}" required></div>
+<div class="mt"><label>Mobile number for SMS verification</label><input name="phone" type="tel" value="{{ current_user.phone or '' }}" placeholder="0712345678 or +254712345678" autocomplete="tel"><p class="hint">Add a Kenyan mobile number if your administrator requires SMS verification.</p></div>
+<div class="mt"><button class="btn">Save profile</button></div></form>
+<form class="card" method="post"><h2>Change password</h2><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="form" value="password">
+<label>Current password</label><input name="current" type="password" required autocomplete="current-password">
+<div class="mt"><label>New password</label><input name="new" type="password" required minlength="10" autocomplete="new-password"><p class="hint">At least 10 characters, with letters and a number.</p></div>
+<div class="mt"><label>Confirm new password</label><input name="confirm" type="password" required autocomplete="new-password"></div>
+<div class="mt"><button class="btn">Change password</button></div></form></div>
+<section class="card account-security">
+<h2>Two-factor authentication</h2>
+{% if mandatory_2fa %}
+  <p class="hint">Two-factor authentication is required for your account by the administrator
+  {% if mandatory_2fa_method == 'both' %}using email and SMS.
+  {% elif mandatory_2fa_method == 'sms' %}using SMS.
+  {% else %}using email.{% endif %}</p>
+{% else %}
+  <p class="hint">Add a one-time verification code after your password when signing in.</p>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="form" value="security">
+    <div class="grid g2">
+      <div><label for="personal-two-factor">Personal sign-in verification</label>
+        <select id="personal-two-factor" name="personal_two_factor_enabled">
+          <option value="0" {{ 'selected' if not current_user.two_factor_personal_enabled }}>Off</option>
+          <option value="1" {{ 'selected' if current_user.two_factor_personal_enabled }}>On</option>
+        </select>
+      </div>
+      <div><label for="personal-two-factor-method">Send codes by</label>
+        <select id="personal-two-factor-method" name="personal_two_factor_method">
+          {% for value,label in [('email','Email'),('sms','SMS (Onfon)'),('both','Email and SMS')] %}
+          <option value="{{ value }}" {{ 'selected' if (current_user.two_factor_personal_method or 'email') == value }}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <p class="hint">SMS options require a saved mobile number and configured Onfon delivery. Email options require configured SMTP.</p>
+    <button class="btn mt" type="submit">Save security preference</button>
+  </form>
+{% endif %}
+</section>
+<form class="card account-signout" method="post" action="{{ url_for('auth.logout_all') }}" data-confirm="Sign out on every device, including this one?">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div class="account-signout-copy"><h2>Sign out everywhere</h2><span class="small">Ends every active session for your account.</span></div>
+<button class="btn red" type="submit">Sign out on all devices</button></form>{% endblock %}

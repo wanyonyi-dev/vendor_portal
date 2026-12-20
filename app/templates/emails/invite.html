@@ -1,0 +1,41 @@
+{% extends "emails/base.html" %}
+{% block email_content %}
+<div class="email-muted" style="color:{{ theme.text_muted }};font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;">Team invitation</div>
+<h1 class="email-text" style="margin:8px 0 12px;color:{{ theme.text }};font-size:24px;line-height:1.25;">You're invited to {{ theme.portal_name }}</h1>
+<p class="email-text" style="margin:0 0 20px;color:{{ theme.text }};font-size:15px;line-height:1.65;">
+  Hello{{ ' ' ~ recipient_name if recipient_name else '' }}, you have been invited to join {{ theme.portal_name }}{% if vendor_name %} for <strong>{{ vendor_name }}</strong>{% endif %}. Set your password to activate your account.
+</p>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 22px;border:1px solid {{ theme.border }};border-radius:8px;">
+  <tr>
+    <td class="email-muted" style="padding:12px 14px;border-bottom:1px solid {{ theme.border }};color:{{ theme.text_muted }};font-size:12px;">Email</td>
+    <td class="email-text" align="right" style="padding:12px 14px;border-bottom:1px solid {{ theme.border }};color:{{ theme.text }};font-size:13px;font-weight:700;">{{ recipient_email }}</td>
+  </tr>
+  {% if vendor_name %}
+  <tr>
+    <td class="email-muted" style="padding:12px 14px;border-bottom:1px solid {{ theme.border }};color:{{ theme.text_muted }};font-size:12px;">Vendor</td>
+    <td class="email-text" align="right" style="padding:12px 14px;border-bottom:1px solid {{ theme.border }};color:{{ theme.text }};font-size:13px;">{{ vendor_name }}</td>
+  </tr>
+  {% endif %}
+  <tr>
+    <td class="email-muted" style="padding:12px 14px;border-bottom:1px solid {{ theme.border }};color:{{ theme.text_muted }};font-size:12px;">Role</td>
+    <td class="email-text" align="right" style="padding:12px 14px;border-bottom:1px solid {{ theme.border }};color:{{ theme.text }};font-size:13px;">{{ role_label }}</td>
+  </tr>
+  <tr>
+    <td class="email-muted" style="padding:12px 14px;color:{{ theme.text_muted }};font-size:12px;">Expires</td>
+    <td class="email-text" align="right" style="padding:12px 14px;color:{{ theme.text }};font-size:13px;font-weight:700;">In 72 hours</td>
+  </tr>
+</table>
+<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 20px;">
+  <tr>
+    <td bgcolor="{{ theme.button_color }}" style="border-radius:7px;background-color:{{ theme.button_color }};">
+      <a href="{{ invite_url }}" style="display:inline-block;padding:11px 18px;border:1px solid {{ theme.button_color }};border-radius:7px;color:{{ theme.email_button_text }};font-size:13px;font-weight:700;text-decoration:none;">Accept invitation &amp; set password</a>
+    </td>
+  </tr>
+</table>
+<p class="email-muted" style="margin:0 0 8px;color:{{ theme.text_muted }};font-size:12px;line-height:1.55;">
+  If the button does not work, copy and paste this link into your browser:
+</p>
+<p class="email-muted" style="margin:0;color:{{ theme.text_muted }};font-size:12px;line-height:1.55;word-break:break-all;">
+  <a href="{{ invite_url }}" style="color:{{ theme.text_muted }};">{{ invite_url }}</a>
+</p>
+{% endblock %}

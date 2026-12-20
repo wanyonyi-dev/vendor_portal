@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Statements{% endblock %}
+{% block bodyattrs %}class="print-page statement-page"{% endblock %}
+{% block content %}
+<div class="head">
+  <div class="grow"><h1>Statements</h1><p class="sub">Review invoices and payments recorded for {{ vendor.name }}.</p></div>
+  <div class="row no-print">
+    <a class="btn" href="{{ url_for('main.statements_pdf', start=start_date.isoformat() if start_date else '', end=end_date.isoformat() if end_date else '') }}">Download PDF</a>
+    <button class="btn sec" id="print-report" type="button">Print</button>
+  </div>
+</div>
+<form method="get" class="card no-print">
+  <div class="grid g3">
+    <div><label for="statement-start">From</label><input id="statement-start" name="start" type="date" value="{{ start_date.isoformat() if start_date else '' }}"></div>
+    <div><label for="statement-end">To</label><input id="statement-end" name="end" type="date" value="{{ end_date.isoformat() if end_date else '' }}"></div>
+    <div class="statement-filter-actions"><button class="btn" type="submit">Apply dates</button><a class="btn sec" href="{{ url_for('main.statements') }}">Clear</a></div>
+  </div>
+</form>
+<p class="statement-period">Statement period: {{ start_date.strftime('%d %b %Y') if start_date else 'All available history' }}{% if end_date %} to {{ end_date.strftime('%d %b %Y') }}{% endif %}</p>
+{% if has_unpriced_invoices %}<div class="flash warning">Some invoices do not have an extracted total yet. They appear in the activity list but are excluded from balances.</div>{% endif %}
+{% if summary %}
+<div class="statement-summary">
+  {% for currency, totals in summary.items() %}
+  <section class="card statement-currency">
+    <h2>{{ currency }} account</h2>
+    <dl>
+      <div><dt>Opening balance</dt><dd>{{ '{:,.2f}'.format(totals.opening) }}</dd></div>
+      <div><dt>Invoices</dt><dd>{{ '{:,.2f}'.format(totals.invoices) }}</dd></div>
+      <div><dt>Payments</dt><dd>− {{ '{:,.2f}'.format(totals.payments) }}</dd></div>
+      <div class="statement-closing"><dt>Closing balance</dt><dd>{{ '{:,.2f}'.format(totals.closing) }}</dd></div>
+    </dl>
+  </section>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card statement-empty">No invoices or payments are available for this statement period.</div>
+{% endif %}
+<div class="card tight statement-ledger">
+  <table data-datatable data-datatable-ordering="false" data-export-title="Statement">
+    <thead><tr><th>Date</th><th>Type</th><th>Reference</th><th>Description</th><th>Status</th><th class="num">Invoice amount</th><th class="num">Payment amount</th><th class="num">Balance</th></tr></thead>
+    <tbody>
+    {% for row in rows %}<tr>
+      <td>{{ row.date.strftime('%d %b %Y') }}</td><td>{{ row.kind }}</td>
+      <td><a href="{{ row.url }}">{{ row.reference }}</a></td><td>{{ row.description }}</td><td>{{ row.status }}</td>
+      <td class="num">{{ row.currency }} {{ '{:,.2f}'.format(row.debit) if row.debit is not none else '—' }}</td>
+      <td class="num">{{ row.currency }} {{ '{:,.2f}'.format(row.credit) if row.credit is not none else '—' }}</td>
+      <td class="num">{{ row.currency }} {{ '{:,.2f}'.format(row.balance) }}</td>
+    </tr>{% else %}<tr><td colspan="8" class="small">No statement activity in this date range.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="hint">Invoice amounts come from extracted invoice totals; payments are applied as credits. Balances are kept separate by currency.</p>
+{% endblock %}

@@ -1,0 +1,76 @@
+{% extends "base.html" %}{% from "_documents.html" import document_table %}{% from "_reconciliation.html" import lpo_match_card %}
+{% block title %}LPO {{ lpo.number }}{% endblock %}
+{% block content %}
+<p class="sub"><a href="{{ url_for('main.lpos') }}">← All LPOs</a></p>
+<div class="head"><div class="grow"><h1>LPO {{ lpo.number }}</h1><p class="sub">{{ lpo.description or 'Purchase order details' }}</p></div>
+  <a class="btn" href="{{ url_for('main.upload') }}">Upload documents</a></div>
+
+<div class="grid g3">
+  <section class="card"><h2>Order</h2><dl class="kv">
+    <dt>Order number</dt><dd>{{ lpo.number }}</dd>
+    <dt>Dynamics ID</dt><dd>{{ lpo.external_id or '—' }}</dd>
+    <dt>Order date</dt><dd>{{ lpo.order_date or '—' }}</dd>
+    <dt>Expected delivery</dt><dd>{{ lpo.delivery_date or '—' }}</dd>
+    <dt>Status</dt><dd>{{ lpo.status }}</dd>
+    <dt>Department</dt><dd>{{ lpo.department or '—' }}</dd>
+    <dt>Project</dt><dd>{{ lpo.project_code or '—' }}</dd>
+  </dl></section>
+  <section class="card"><h2>Buyer</h2><dl class="kv">
+    <dt>Organization</dt><dd>{{ lpo.buyer_name or '—' }}</dd>
+    <dt>Contact</dt><dd>{{ lpo.buyer_contact_name or '—' }}</dd>
+    <dt>Email</dt><dd>{{ lpo.buyer_contact_email or '—' }}</dd>
+    <dt>Phone</dt><dd>{{ lpo.buyer_contact_phone or '—' }}</dd>
+    <dt>Payment terms</dt><dd>{{ lpo.payment_terms or '—' }}</dd>
+  </dl></section>
+  <section class="card"><h2>Delivery and billing</h2>
+    <h3>Ship to</h3><p>{{ lpo.ship_to or '—' }}</p>
+    <h3>Bill to</h3><p>{{ lpo.bill_to or '—' }}</p>
+  </section>
+</div>
+
+<section class="card lpo-items-card">
+  <div class="lpo-items-heading"><h2>Order items</h2><span>{{ lpo.currency }} {{ '{:,.2f}'.format(lpo.total_amount or 0) }}</span></div>
+  <div class="lpo-items-scroll"><table class="lpo-items-table">
+    <thead><tr><th class="lpo-line">#</th><th class="lpo-description">Items</th><th class="lpo-number">Quantity</th><th class="lpo-number">Unit price</th><th class="lpo-number">Into money</th><th class="lpo-number">Tax</th><th class="lpo-number">Sub total</th><th class="lpo-number">Discount</th><th class="lpo-number">Discount (money)</th><th class="lpo-number">Total</th></tr></thead>
+    <tbody>{% for item in lpo.items %}
+    {% set gross = (item.quantity or 0) * (item.unit_price or 0) %}
+    {% set discount = item.discount_amount or 0 %}
+    {% set tax = item.tax_amount or 0 %}
+    {% set subtotal = gross - discount %}
+    {% set total = item.line_total if item.line_total is not none else subtotal + tax %}
+    <tr>
+      <td class="lpo-line">{{ item.line_number }}</td>
+      <td class="lpo-description"><span class="lpo-item-code">{{ item.item_code or 'Item' }}</span><span>{{ item.description }}</span>{% if item.unit %}<small>Unit: {{ item.unit }}{% if item.received_quantity is not none %} · Received {{ item.received_quantity }}{% endif %}</small>{% endif %}</td>
+      <td class="lpo-number">{{ '{:,.2f}'.format(item.quantity) }}</td>
+      <td class="lpo-number">{{ lpo.currency }} {{ '{:,.2f}'.format(item.unit_price) if item.unit_price is not none else '—' }}</td>
+      <td class="lpo-number">{{ lpo.currency }} {{ '{:,.2f}'.format(gross) }}</td>
+      <td class="lpo-number">{{ lpo.currency }} {{ '{:,.2f}'.format(tax) }}{% if item.tax_rate is not none %}<small>{{ '{:,.2f}'.format(item.tax_rate) }}%</small>{% endif %}</td>
+      <td class="lpo-number">{{ lpo.currency }} {{ '{:,.2f}'.format(subtotal) }}</td>
+      <td class="lpo-number">{{ '{:,.2f}'.format((discount / gross * 100) if gross else 0) }}%</td>
+      <td class="lpo-number">{{ lpo.currency }} {{ '{:,.2f}'.format(discount) }}</td>
+      <td class="lpo-number lpo-total">{{ lpo.currency }} {{ '{:,.2f}'.format(total) }}</td>
+    </tr>
+    {% else %}<tr><td colspan="10" class="lpo-empty">No item lines were provided with this LPO.</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <div class="lpo-summary">
+    <div><span>Subtotal</span><b>{{ lpo.currency }} {{ '{:,.2f}'.format(lpo.subtotal or 0) }}</b></div>
+    <div><span>VAT{% if lpo.subtotal and lpo.tax_amount %} ({{ '{:,.2f}'.format(lpo.tax_amount / lpo.subtotal * 100) }}%){% endif %}</span><b>{{ lpo.currency }} {{ '{:,.2f}'.format(lpo.tax_amount or 0) }}</b></div>
+    <div class="lpo-grand-total"><span>Total</span><b>{{ lpo.currency }} {{ '{:,.2f}'.format(lpo.total_amount or 0) }}</b></div>
+  </div>
+  {% if lpo.notes %}<p class="hint lpo-notes">Order notes: {{ lpo.notes }}</p>{% endif %}
+</section>
+
+{{ lpo_match_card(match, show_lines=true) }}
+
+<div class="head mt"><h2>Documents attached to this LPO</h2></div>
+{{ document_table(documents) }}
+<div class="head mt"><h2>Payments for this LPO</h2><a href="{{ url_for('main.payments') }}">All payments</a></div>
+<div class="card tight"><table data-datatable data-export-title="LPO payments"><thead><tr><th>Payment</th><th>Posted</th><th>Invoice</th><th>Method</th><th>Bank reference</th><th>Status</th><th class="num">Amount</th><th class="no-export"></th></tr></thead>
+<tbody>{% for payment in payments %}<tr>
+  <td><a href="{{ url_for('main.payment_remittance', payment_id=payment.id) }}"><b>{{ payment.payment_number }}</b></a></td><td>{{ payment.posting_date or payment.payment_date or '—' }}</td>
+  <td><a href="{{ url_for('main.document', document_id=payment.invoice_document_id) }}">{{ payment.invoice_reference }}</a></td><td>{{ payment.payment_method or '—' }}</td>
+  <td>{{ payment.bank_reference or '—' }}</td><td>{{ payment.status }}</td>
+  <td class="num">{{ payment.currency }} {{ '{:,.2f}'.format(payment.amount) }}</td>
+  <td><a class="btn sec sm" href="{{ url_for('main.payment_remittance', payment_id=payment.id) }}">Remittance</a></td>
+</tr>{% else %}<tr><td colspan="8" class="small">No payments linked to this LPO.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

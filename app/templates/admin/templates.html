@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Extraction templates{% endblock %}
+{% block content %}
+<div class="head"><div class="grow"><h1>Extraction templates</h1><p class="sub">Set up document rules and table layouts for each vendor.</p></div>
+  <a class="btn sec" href="{{ url_for('admin.template_test') }}">Test a PDF</a></div>
+
+<form class="card" method="post" action="{{ url_for('admin.template_upload') }}" enctype="multipart/form-data">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><h2>Upload a template</h2>
+  <div class="grid g4">
+    <div><label for="template-vendor">For</label><select id="template-vendor" name="vendor_id"><option value="">All vendors (default)</option>
+      {% for vendor in vendors %}<option value="{{ vendor.id }}">{{ vendor.name }}</option>{% endfor %}</select></div>
+    <div><label for="template-kind">Type</label><select id="template-kind" name="kind"><option value="config">Rules (config JSON)</option><option value="tabula">Table areas (Tabula JSON)</option></select></div>
+    <div><label for="template-name">Name</label><input id="template-name" name="name" maxlength="120" placeholder="e.g. Supplier invoice layout"></div>
+    <div><label for="template-file">JSON file *</label><input id="template-file" type="file" name="file" accept=".json,application/json" required></div>
+  </div>
+  <div class="grid g4 mt">
+    <div><label for="template-doc-type">Applies to document</label><select id="template-doc-type" name="doc_type">
+      <option value="">Any</option><option value="invoice">Invoice</option><option value="delivery_note">Delivery note</option>
+      <option value="estimate">Estimate / quotation</option><option value="credit_note">Credit note</option></select></div>
+    <div><label for="template-layout">Layout name</label><input id="template-layout" name="template_type" maxlength="60" placeholder="Optional layout match"></div>
+    <div><label for="template-pages">Page count</label><input id="template-pages" name="pages" type="number" min="1" max="50"></div>
+    <div><label for="template-fingerprint">Layout fingerprint</label><input id="template-fingerprint" name="layout_fingerprint" maxlength="64" pattern="[a-fA-F0-9]{64}" placeholder="Paste from Test a PDF"></div>
+  </div>
+  <p class="hint">Use Test a PDF to get a layout fingerprint, then paste it here to bind a template to that vendor format. Templates without a fingerprint remain fallbacks. Config templates define field and column rules; table-area templates define Tabula regions.</p>
+  <button class="btn mt" type="submit">Upload template</button>
+</form>
+
+<div class="card tight"><table data-datatable data-export-title="Extraction templates">
+  <thead><tr><th>Name</th><th>Type</th><th>Vendor</th><th>Applies to</th><th>Status</th><th>Uploaded</th><th class="no-export"></th></tr></thead>
+  <tbody>{% for template in rows %}
+    <tr><td><b>{{ template.name }}</b></td><td>{{ 'Rules' if template.kind == 'config' else 'Table areas' }}</td>
+      <td>{{ template.vendor.name if template.vendor else 'All vendors' }}</td>
+      <td class="small">{{ template.doc_type or 'any document' }}{{ ' · ' ~ template.template_type if template.template_type }}{{ ' · ' ~ template.pages ~ ' pages' if template.pages }}{{ ' · layout ' ~ template.layout_fingerprint[:12] if template.layout_fingerprint }}</td>
+      <td>{% if template.is_active %}<span class="badge b-green">Active</span>{% else %}<span class="badge b-grey">Off</span>{% endif %}</td>
+      <td class="small">{{ template.created_at.strftime('%d %b %Y') }}</td>
+      <td><form class="row" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn sec sm" formaction="{{ url_for('admin.template_action', template_id=template.id, action='toggle') }}">{{ 'Turn off' if template.is_active else 'Turn on' }}</button>
+        <button class="btn red sm" formaction="{{ url_for('admin.template_action', template_id=template.id, action='delete') }}" data-confirm="Delete this template?">Delete</button>
+      </form></td></tr>
+  {% else %}<tr><td colspan="7" class="small">No templates yet. Built-in extraction rules will be used.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

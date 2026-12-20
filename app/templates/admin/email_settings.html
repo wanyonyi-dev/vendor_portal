@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Email settings{% endblock %}
+{% block content %}
+<h1>Email settings</h1>
+<p class="sub">Configure outgoing email for invitations, password resets, payment alerts, and other portal messages.</p>
+<div class="card mail-settings-source">
+  <b>{{ 'Admin settings active' if settings.database_override else 'Using environment defaults' }}</b>
+  <span>{{ 'Saved settings override SMTP environment values.' if settings.database_override else 'Save settings here to manage email from the portal.' }}</span>
+  <span class="badge {{ 'b-green' if settings.smtp_host else 'b-amber' }}">{{ 'SMTP host configured' if settings.smtp_host else 'Email not configured' }}</span>
+  {% if settings.database_override %}<form method="post" action="{{ url_for('admin.email_settings_reset') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn sec sm" type="submit">Revert to environment settings</button>
+  </form>{% endif %}
+</div>
+<form method="post" class="card mail-settings-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <h2>SMTP server</h2>
+  <div class="grid g2">
+    <div><label for="smtp-host">SMTP host</label><input id="smtp-host" name="smtp_host" value="{{ settings.smtp_host }}" maxlength="255" placeholder="smtp.example.com"></div>
+    <div><label for="smtp-port">SMTP port</label><input id="smtp-port" name="smtp_port" type="number" min="1" max="65535" value="{{ settings.smtp_port }}" required></div>
+    <div><label for="smtp-username">Username</label><input id="smtp-username" name="smtp_username" value="{{ settings.smtp_username }}" maxlength="190" autocomplete="username"></div>
+    <div><label for="smtp-password">Password</label><input id="smtp-password" name="smtp_password" type="password" maxlength="2048" autocomplete="new-password" placeholder="{{ 'Saved — leave blank to keep' if settings.password_configured else 'Optional' }}">
+      <p class="hint">{% if settings.password_stored %}Password is stored encrypted. Leave blank to keep it.{% elif settings.password_configured %}A password is currently configured from the environment. Leave blank to keep it.{% else %}The password is encrypted before it is stored.{% endif %}</p>
+      {% if settings.password_configured %}<label class="check"><input type="checkbox" name="clear_smtp_password" value="1"> Clear current password</label>{% endif %}
+    </div>
+    <div><label for="smtp-security">Connection security</label><select id="smtp-security" name="smtp_security">
+      <option value="starttls" {{ 'selected' if settings.smtp_starttls and not settings.smtp_ssl }}>STARTTLS (recommended)</option>
+      <option value="ssl" {{ 'selected' if settings.smtp_ssl }}>SSL/TLS</option>
+      <option value="none" {{ 'selected' if not settings.smtp_starttls and not settings.smtp_ssl }}>None</option>
+    </select></div>
+    <div><label for="mail-from">Sender address</label><input id="mail-from" name="mail_from" type="text" value="{{ settings.mail_from }}" maxlength="254" placeholder="Supplier Portal &lt;noreply@example.com&gt;" required></div>
+  </div>
+  <p class="hint">Use STARTTLS with most port 587 servers, or SSL/TLS with port 465. Use None only when your mail server requires it.</p>
+  <button class="btn mt" type="submit">Save email settings</button>
+</form>
+<form method="post" action="{{ url_for('admin.email_settings_test') }}" class="card mail-test-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="mail-test-copy"><h2>Test delivery</h2><p class="hint">Choose the inbox that should receive the test message.</p></div>
+  <div class="mail-test-recipient"><label for="test-email">Recipient email</label><input id="test-email" name="test_email" type="email" maxlength="254" value="{{ current_user.email }}" required></div>
+  <button class="btn sec" type="submit" {{ 'disabled' if not settings.smtp_host }}>Send test email</button>
+</form>
+{% endblock %}

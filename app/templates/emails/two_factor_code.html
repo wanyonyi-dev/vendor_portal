@@ -1,0 +1,20 @@
+{% extends "emails/base.html" %}
+{% block email_content %}
+<div class="email-muted" style="color:{{ theme.text_muted }};font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;">Account security</div>
+<h1 class="email-text" style="margin:8px 0 12px;color:{{ theme.text }};font-size:24px;line-height:1.25;">Your sign-in code</h1>
+<p class="email-text" style="margin:0 0 20px;color:{{ theme.text }};font-size:15px;line-height:1.65;">Use this one-time code to finish signing in to {{ theme.portal_name }}.</p>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 18px;border:1px solid {{ theme.border }};border-radius:9px;">
+  <tr><td align="center" bgcolor="{{ theme.email_header_color }}" style="padding:20px 14px;border-radius:8px;background-color:{{ theme.email_header_color }};color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:32px;font-weight:700;letter-spacing:.24em;line-height:1.25;">{{ code }}</td></tr>
+</table>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 22px;border:1px solid {{ theme.border }};border-radius:8px;">
+  <tr>
+    <td class="email-muted" style="padding:12px 14px;border-bottom:1px solid {{ theme.border }};color:{{ theme.text_muted }};font-size:12px;">Expires</td>
+    <td class="email-text" align="right" style="padding:12px 14px;border-bottom:1px solid {{ theme.border }};color:{{ theme.text }};font-size:13px;font-weight:700;">In 5 minutes</td>
+  </tr>
+  <tr>
+    <td class="email-muted" style="padding:12px 14px;color:{{ theme.text_muted }};font-size:12px;">Requested for</td>
+    <td class="email-text" align="right" style="padding:12px 14px;color:{{ theme.text }};font-size:13px;">{{ theme.portal_name }} sign-in</td>
+  </tr>
+</table>
+<p class="email-muted" style="margin:0;color:{{ theme.text_muted }};font-size:13px;line-height:1.6;">If you did not try to sign in, do not use or share this code. You can ignore this message.</p>
+{% endblock %}

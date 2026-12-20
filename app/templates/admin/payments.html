@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Payments{% endblock %}
+{% block content %}
+<h1>Payments</h1><p class="sub">Import posted Dynamics payments for vendors. Every payment must match an invoice uploaded by that vendor.</p>
+<form class="card" method="post" enctype="multipart/form-data">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <h2>Import Dynamics payments</h2>
+  <div class="grid g2">
+    <div><label for="vendor">Vendor</label><select id="vendor" name="vendor_id" required>
+      <option value="">Select vendor</option>{% for vendor in vendors %}<option value="{{ vendor.id }}">{{ vendor.name }}</option>{% endfor %}
+    </select></div>
+    <div><label for="payment-csv">CSV file</label><input id="payment-csv" type="file" name="file" accept=".csv,text/csv" required></div>
+  </div>
+  <p class="hint">Required columns: payment_number, invoice_reference, amount. The invoice_reference must match the uploaded invoice reference or filename. Optional columns: external_id, payment_date, posting_date, currency, payment_method, status, bank_reference, transaction_id, payer_name, payee_name, remittance_reference, withholding_amount, bank_charges, net_amount, description and notes.</p>
+  <button class="btn" type="submit">Import payments</button>
+</form>
+<div class="card tight"><table data-datatable data-export-title="Vendor payments">
+  <thead><tr><th>Vendor</th><th>Payment number</th><th>Posting date</th><th>Invoice</th><th>Method</th><th>Bank reference</th><th>Status</th><th class="num">Amount</th></tr></thead>
+  <tbody>{% for payment in rows %}<tr>
+    <td>{{ payment.vendor.name }}</td><td>{{ payment.payment_number }}</td><td>{{ payment.posting_date or '—' }}</td>
+    <td>{{ payment.invoice_reference }}</td><td>{{ payment.payment_method or '—' }}</td>
+    <td>{{ payment.bank_reference or '—' }}</td><td>{{ payment.status }}</td>
+    <td class="num">{{ payment.currency }} {{ '{:,.2f}'.format(payment.amount) }}</td>
+  </tr>{% else %}<tr><td colspan="8">No payments imported.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

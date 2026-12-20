@@ -1,0 +1,116 @@
+{% macro lpo_match_card(match, lpo_number=none, show_lines=true) %}
+<section class="card">
+  <div class="head">
+    <div class="grow">
+      <h2>Three-way match{% if lpo_number %} · {{ lpo_number }}{% endif %}</h2>
+      <p class="sub">Compares LPO quantities and prices against linked delivery notes and invoices.</p>
+    </div>
+    <span class="badge b-{{ match.badge }}">{{ match.status }}</span>
+  </div>
+  <dl class="kv">
+    <dt>LPO total</dt><dd>{{ match.currency }} {{ match.lpo_total|money if match.lpo_total is not none else '—' }}</dd>
+    <dt>Invoiced total</dt><dd>{{ match.currency }} {{ match.invoiced_total|money }}</dd>
+    <dt>Remaining on LPO</dt><dd>{{ match.currency }} {{ match.remaining_amount|money if match.remaining_amount is not none else '—' }}</dd>
+    <dt>Linked documents</dt><dd>{{ match.invoice_count }} invoice(s) · {{ match.delivery_note_count }} delivery note(s)</dd>
+  </dl>
+  {% if match.issues %}
+  <div class="flash warning mt">
+    <ul>{% for issue in match.issues %}<li>{{ issue }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+  {% if show_lines and match.line_comparisons %}
+  <div class="card tight extracted-items">
+    <table>
+      <thead>
+        <tr>
+          <th class="line-no">#</th>
+          <th>Item code</th>
+          <th>Description</th>
+          <th class="num">Ordered</th>
+          <th class="num">Delivered</th>
+          <th class="num">Invoiced</th>
+          <th class="num">LPO price</th>
+          <th class="num">Inv price</th>
+          <th>Match</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in match.line_comparisons %}
+        <tr>
+          <td class="line-no">{{ row.line_number }}</td>
+          <td>{{ row.item_code or '—' }}</td>
+          <td class="item-description">{{ row.description }}</td>
+          <td class="num">{{ row.ordered_qty|qty }}</td>
+          <td class="num">{{ row.delivered_qty|qty }}</td>
+          <td class="num">{{ row.invoiced_qty|qty }}</td>
+          <td class="num">{{ row.lpo_unit_price|money if row.lpo_unit_price is not none else '—' }}</td>
+          <td class="num">{{ row.invoiced_unit_price|money if row.invoiced_unit_price is not none else '—' }}</td>
+          <td><span class="badge b-{{ row.badge }}">{{ row.status }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+  {% if show_lines and match.unmatched_lines %}
+  <p class="hint mt">Unmatched extracted lines not found on the LPO:</p>
+  <div class="card tight">
+    <table>
+      <thead><tr><th>Document</th><th>Item code</th><th>Description</th><th class="num">Qty</th><th class="num">Unit price</th><th class="num">Line total</th></tr></thead>
+      <tbody>
+        {% for extra in match.unmatched_lines %}
+        <tr>
+          <td>{{ extra.document_type }} · {{ extra.filename }}</td>
+          <td>{{ extra.item_code or '—' }}</td>
+          <td>{{ extra.description }}</td>
+          <td class="num">{{ extra.quantity|qty }}</td>
+          <td class="num">{{ extra.unit_price|money if extra.unit_price is not none else '—' }}</td>
+          <td class="num">{{ extra.line_total|money if extra.line_total is not none else '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</section>
+{% endmacro %}
+
+{% macro invoice_payment_card(summary) %}
+<section class="card">
+  <div class="head">
+    <div class="grow">
+      <h2>Payments &amp; balance</h2>
+      <p class="sub">Posted payments linked to this invoice.</p>
+    </div>
+    <span class="badge b-{{ summary.badge }}">{{ summary.status }}</span>
+  </div>
+  <dl class="kv">
+    <dt>Invoice total</dt><dd>{{ summary.currency }} {{ summary.invoice_total|money if summary.invoice_total is not none else '—' }}</dd>
+    <dt>Total paid</dt><dd>{{ summary.currency }} {{ summary.paid_total|money }}</dd>
+    <dt>Remaining balance</dt><dd class="document-total">{{ summary.currency }} {{ summary.remaining_balance|money if summary.remaining_balance is not none else '—' }}</dd>
+    {% if summary.withholding_total or summary.charges_total %}
+    <dt>Withholding / charges</dt><dd>{{ summary.currency }} {{ summary.withholding_total|money }} / {{ summary.currency }} {{ summary.charges_total|money }}</dd>
+    {% endif %}
+  </dl>
+  {% if summary.payments %}
+  <div class="card tight mt">
+    <table>
+      <thead><tr><th>Payment</th><th>Date</th><th>Method</th><th>Bank reference</th><th>Status</th><th class="num">Amount</th><th class="no-export"></th></tr></thead>
+      <tbody>
+        {% for p in summary.payments %}
+        <tr>
+          <td><a href="{{ url_for('main.payment_remittance', payment_id=p.id) }}"><b>{{ p.payment_number }}</b></a></td>
+          <td>{{ p.posting_date or p.payment_date or '—' }}</td>
+          <td>{{ p.payment_method or '—' }}</td>
+          <td>{{ p.bank_reference or '—' }}</td>
+          <td>{{ p.status }}</td>
+          <td class="num">{{ p.currency }} {{ p.amount|money }}</td>
+          <td><a class="btn sec sm" href="{{ url_for('main.payment_remittance', payment_id=p.id) }}">Remittance</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</section>
+{% endmacro %}
