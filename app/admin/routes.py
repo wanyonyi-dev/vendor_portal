@@ -17,7 +17,7 @@ from ..accounts import invite_user
 from ..extensions import db
 from ..models import (AuditEvent, DOCUMENT_STATUSES, DOCUMENT_TYPES, MailSettings, SmsSettings, LPO, LPOItem,
                       Vendor, VendorDocument, VendorDocumentExtraction, VendorExtractionTemplate,
-                      VendorPayment, SecuritySettings, TwoFactorSettings, User, utcnow)
+                      VendorPayment, SecuritySettings, TwoFactorSettings, UploadSettings, User, utcnow)
 from ..security import encrypt, super_admin_required
 from ..services.document_extraction import apply_manual_extraction, process_document, update_document_status
 from ..services.notifications import send_notifications_async
@@ -28,6 +28,7 @@ from ..services.sms import (SmsGatewayError, get_onfon_balance, normalize_kenyan
 from ..services.two_factor import METHODS, delivery_ready
 from ..services.security_settings import apply_security_settings, get_security_settings
 from ..services.password_expiry import password_expiry_status
+from ..services.upload_settings import UPLOAD_FORMATS, get_upload_extensions, validate_upload_extensions
 from ..services.branding import (_adjust_colour_for_contrast, _colour_contrast, _contrasting_colour,
                                  THEME_COLOURS, portal_theme, remove_portal_logo,
                                  save_portal_logo, save_portal_theme, validate_portal_theme)
@@ -410,7 +411,28 @@ def templates():
     rows = VendorExtractionTemplate.query.options(joinedload(VendorExtractionTemplate.vendor)).order_by(
         VendorExtractionTemplate.vendor_id, VendorExtractionTemplate.id.desc()).all()
     return render_template("admin/templates.html", rows=rows,
-                           vendors=Vendor.query.order_by(Vendor.name).all())
+                           vendors=Vendor.query.order_by(Vendor.name).all(),
+                           upload_extensions=get_upload_extensions(), upload_formats=UPLOAD_FORMATS)
+
+
+@bp.route("/templates/upload-settings", methods=["POST"])
+@super_admin_required
+def upload_settings_save():
+    try:
+        extensions = validate_upload_extensions(request.form.getlist("allowed_extensions"))
+    except ValueError as exc:
+        flash(str(exc), "error")
+        return redirect(url_for("admin.templates"))
+    settings = db.session.get(UploadSettings, 1)
+    if settings is None:
+        settings = UploadSettings(id=1)
+        db.session.add(settings)
+    settings.allowed_extensions = ",".join(extensions)
+    settings.updated_by = current_user.id
+    db.session.commit()
+    g.audit_action = "Vendor upload file types updated"
+    flash("Vendor upload file types saved.", "success")
+    return redirect(url_for("admin.templates"))
 
 
 @bp.route("/templates/upload", methods=["POST"])

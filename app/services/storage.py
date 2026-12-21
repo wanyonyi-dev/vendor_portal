@@ -8,6 +8,7 @@ from PIL import Image, UnidentifiedImageError
 from flask import current_app
 
 from ..errors import UserFacingError
+from .upload_settings import get_upload_extensions
 
 
 def vendor_dir(vendor_id: int, sub: str) -> str:
@@ -25,9 +26,19 @@ def abs_path(vendor_id: int, rel: str) -> str:
     return p
 
 
+def _require_allowed_extension(original: str) -> str:
+    extension = os.path.splitext(original)[1].lower().lstrip(".")
+    if not extension or extension not in get_upload_extensions():
+        suffix = f".{extension}" if extension else "(no extension)"
+        raise UserFacingError(f"Files with type {suffix} are not allowed by the portal upload settings.")
+    return extension
+
+
 def save_pdf_upload(vendor_id: int, file_storage) -> tuple[str, str]:
     """Validate and store an uploaded PDF under a random name. Returns (relative_path, original_name)."""
     original = os.path.basename(file_storage.filename or "document.pdf")[:255]
+    if _require_allowed_extension(original) != "pdf":
+        raise UserFacingError(f"'{original}' must be a PDF file.")
     head = file_storage.stream.read(5)
     file_storage.stream.seek(0)
     if head != b"%PDF-":
@@ -39,13 +50,13 @@ def save_pdf_upload(vendor_id: int, file_storage) -> tuple[str, str]:
 
 def save_document_upload(vendor_id: int, file_storage) -> tuple[str, str]:
     original = os.path.basename(file_storage.filename or "document")[:255]
+    extension = _require_allowed_extension(original)
     head = file_storage.stream.read(5)
     file_storage.stream.seek(0)
     if head == b"%PDF-":
         return save_pdf_upload(vendor_id, file_storage)
     video_header = file_storage.stream.read(12)
     file_storage.stream.seek(0)
-    extension = os.path.splitext(original)[1].lower().lstrip(".")
     if extension in ("mp4", "mov") and len(video_header) >= 8 and video_header[4:8] == b"ftyp":
         rel = f"uploads/{uuid.uuid4().hex}.{extension}"
         file_storage.save(os.path.join(vendor_dir(vendor_id, "uploads"), os.path.basename(rel)))
@@ -74,14 +85,17 @@ def save_document_upload(vendor_id: int, file_storage) -> tuple[str, str]:
     data = file_storage.stream.read(current_app.config["MAX_CONTENT_LENGTH"] + 1)
     if len(data) > current_app.config["MAX_CONTENT_LENGTH"]:
         raise UserFacingError("Document is too large.")
+    if extension not in ("png", "jpg", "jpeg"):
+        raise UserFacingError("Unsupported document format.")
     try:
         with Image.open(BytesIO(data)) as image:
-            extension = {"PNG": "png", "JPEG": "jpg"}.get(image.format)
-            if not extension:
+            image_extension = {"PNG": "png", "JPEG": "jpg"}.get(image.format)
+            if not image_extension or (extension == "png") != (image_extension == "png"):
                 raise UserFacingError("Unsupported document format.")
             image.verify()
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
         raise UserFacingError("Unsupported document format.") from None
+    extension = "jpg" if extension == "jpeg" else extension
     rel = f"uploads/{uuid.uuid4().hex}.{extension}"
     with open(os.path.join(vendor_dir(vendor_id, "uploads"), os.path.basename(rel)), "wb") as output:
         output.write(data)

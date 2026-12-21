@@ -16,6 +16,7 @@ from ..services import pdf_reports, preview, storage
 from ..services.document_extraction import (apply_manual_extraction, find_duplicate_invoice,
                                           process_document, update_document_status)
 from ..services.notifications import send_notifications_async
+from ..services.upload_settings import get_upload_extensions
 from ..services.reconciliation import invoice_payment_summary, lpo_match_summary, vendor_invoice_aging
 from . import bp
 
@@ -109,8 +110,11 @@ def upload():
                     message += f" Extracted {parsed_count}; {review_count} need review; {failed_count} failed extraction."
                 flash(message, "success" if not failed_count else "warning")
                 return redirect(url_for("main.documents"))
+    allowed_extensions = get_upload_extensions()
     return render_template("upload.html", types=DOCUMENT_TYPES, lpos=lpos,
                            limit=current_app.config["MAX_FILES_PER_UPLOAD"],
+                           allowed_extensions=allowed_extensions,
+                           allowed_accept=",".join(f".{ext}" for ext in allowed_extensions),
                            selected_type=request.values.get("document_type") or request.args.get("type", "Invoice"))
 
 

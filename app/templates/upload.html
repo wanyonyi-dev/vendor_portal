@@ -17,8 +17,8 @@
   </div>
   <div class="drop mt" id="drop">
     <p><b>Choose documents to upload</b></p>
-    <input id="files" name="files" type="file" data-max-files="{{ limit }}" accept=".pdf,.png,.jpg,.jpeg,.mp4,.mov,.docx,.xlsx,.txt,.csv" multiple required>
-    <p class="hint" id="file-hint">PDF required for invoices, delivery notes and estimates. Text PDFs can be extracted; scanned PDFs need OCR first.</p>
+    <input id="files" name="files" type="file" data-max-files="{{ limit }}" data-allowed-accept="{{ allowed_accept }}" accept=".pdf" multiple required>
+    <p class="hint" id="file-hint">PDF required for invoices, delivery notes and estimates. Other uploads accept: {{ allowed_extensions|map('upper')|join(', ') }}. Text PDFs can be extracted; scanned PDFs need OCR first.</p>
     <ul id="file-list" class="small"></ul>
   </div>
   <div class="mt"><label for="notes">Notes</label><textarea id="notes" name="notes" maxlength="4000" rows="3"></textarea></div>

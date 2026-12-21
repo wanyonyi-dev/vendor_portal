@@ -4,6 +4,19 @@
 <div class="head"><div class="grow"><h1>Extraction templates</h1><p class="sub">Set up document rules and table layouts for each vendor.</p></div>
   <a class="btn sec" href="{{ url_for('admin.template_test') }}">Test a PDF</a></div>
 
+<form class="card" method="post" action="{{ url_for('admin.upload_settings_save') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <h2>Vendor upload file types</h2>
+  <p class="hint">Choose which file formats vendors can upload. PDF stays enabled for invoice, delivery note and estimate extraction. Images and videos are stored as supporting files and are not sent to the PDF extraction engine.</p>
+  <div class="grid g4 mt">
+    {% for ext, (label, value) in upload_formats.items() %}
+      <label class="check"><input type="checkbox" name="allowed_extensions" value="{{ ext }}" {{ 'checked' if ext in upload_extensions }} {{ 'disabled' if ext == 'pdf' }}> {{ label }} (.{{ ext|upper }})</label>
+      {% if ext == 'pdf' %}<input type="hidden" name="allowed_extensions" value="pdf">{% endif %}
+    {% endfor %}
+  </div>
+  <button class="btn mt" type="submit">Save upload file types</button>
+</form>
+
 <form class="card" method="post" action="{{ url_for('admin.template_upload') }}" enctype="multipart/form-data">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><h2>Upload a template</h2>
   <div class="grid g4">

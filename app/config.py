@@ -26,6 +26,9 @@ class Config:
     STORAGE_DIR = os.environ.get("STORAGE_DIR", os.path.join(os.getcwd(), "storage"))
     MAX_CONTENT_LENGTH = int(os.environ.get("MAX_UPLOAD_MB", 20)) * 1024 * 1024
     MAX_FILES_PER_UPLOAD = int(os.environ.get("MAX_FILES_PER_UPLOAD", 30))
+    UPLOAD_ALLOWED_EXTENSIONS = os.environ.get(
+        "UPLOAD_ALLOWED_EXTENSIONS", "pdf,png,jpg,jpeg,mp4,mov,docx,xlsx,txt,csv"
+    )
 
     # Sessions / cookies
     SESSION_COOKIE_HTTPONLY = True

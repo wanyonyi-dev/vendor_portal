@@ -347,6 +347,14 @@ class SecuritySettings(db.Model):
     updated_at = db.Column(db.DateTime, nullable=False, default=utcnow, onupdate=utcnow)
 
 
+class UploadSettings(db.Model):
+    __tablename__ = "upload_settings"
+    id = db.Column(db.Integer, primary_key=True)
+    allowed_extensions = db.Column(db.String(255), nullable=False, default="pdf,png,jpg,jpeg,mp4,mov,docx,xlsx,txt,csv")
+    updated_by = db.Column(db.Integer)
+    updated_at = db.Column(db.DateTime, nullable=False, default=utcnow, onupdate=utcnow)
+
+
 class AuthOtpChallenge(db.Model):
     """Short-lived login OTP. Challenge and code are stored only as hashes."""
     __tablename__ = "auth_otp_challenges"

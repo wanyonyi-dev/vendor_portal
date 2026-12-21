@@ -98,6 +98,13 @@ automatically. Admins can configure the idle and maximum session lifetime,
 minimum password length and character requirements, and the per-IP sign-in
 submission limit. Changes are loaded across workers on each request. Environment
 values in `.env.example` provide defaults until an admin saves a policy.
+Run `deploy/upload-settings.sql` once on an existing database to enable the
+upload allowlist on the **Extraction templates** page; fresh `init-db` runs
+create the table automatically. Super admins can allow or disallow PDF, image,
+video, spreadsheet and text formats. The server validates each vendor upload
+against this policy. Images and videos are stored as supporting files and are
+not processed by the PDF extraction engine. `UPLOAD_ALLOWED_EXTENSIONS` is the
+environment fallback before an admin saves a policy.
 For password expiry on an existing database, run `deploy/password-expiry.sql`
 after `deploy/security-settings.sql`. Set expiry to `0` to leave passwords
 without an age limit. When enabled, expired users must reset their password

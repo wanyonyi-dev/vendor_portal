@@ -211,10 +211,10 @@
       if (lpoHint) lpoHint.textContent = estimate
         ? "Link an LPO if this estimate relates to one."
         : "Invoices and delivery notes must be linked to an LPO.";
-      uploadFiles.accept = structured ? ".pdf,application/pdf" : ".pdf,.png,.jpg,.jpeg,.mp4,.mov,.docx,.xlsx,.txt,.csv";
+      uploadFiles.accept = structured ? ".pdf,application/pdf" : uploadFiles.dataset.allowedAccept;
       if (fileHint) fileHint.textContent = structured
         ? "PDF required and the original is kept. Text PDFs can be extracted; scanned PDFs need OCR before extraction."
-        : "Up to " + uploadFiles.dataset.maxFiles + " files per upload.";
+        : "Allowed file types: " + uploadFiles.dataset.allowedAccept.replaceAll(".", "").replaceAll(",", ", ") + ". Up to " + uploadFiles.dataset.maxFiles + " files per upload.";
     };
     uploadType.addEventListener("change", updateUploadFields);
     updateUploadFields();
