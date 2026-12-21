@@ -102,6 +102,13 @@ def upload():
                     storage.remove_file(vendor.id, path)
                 flash(str(exc), "error")
             else:
+                g.audit_action = "Vendor upload batch"
+                g.audit_category = "Activity"
+                g.audit_details = (
+                    f"Account uploaded {len(stored)} file(s)"
+                    + (f" as {kind}" if kind else "")
+                    + ". Filenames are retained in the document activity history."
+                )
                 parsed_count = sum(result is not None for result in extraction_results)
                 review_count = sum(bool(result and result.warnings) for result in extraction_results)
                 failed_count = len(extraction_results) - parsed_count
@@ -153,6 +160,9 @@ def estimates():
                 storage.remove_file(vendor.id, path)
                 flash(str(exc), "error")
             else:
+                g.audit_action = "Vendor upload batch"
+                g.audit_category = "Activity"
+                g.audit_details = "Account uploaded 1 file as Estimate. Filename is retained in the document activity history."
                 state = "needs review" if result and result.warnings else "extracted" if result else "uploaded; extraction failed"
                 flash(f"Estimate {state}. The original PDF is available to preview and download.",
                       "success" if result else "warning")

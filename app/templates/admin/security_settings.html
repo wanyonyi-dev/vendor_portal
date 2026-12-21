@@ -2,7 +2,7 @@
 {% block title %}Security settings{% endblock %}
 {% block content %}
 <h1>Security settings</h1>
-<p class="sub">Manage session duration, password requirements, and temporary sign-in limits for the portal.</p>
+<p class="sub">Manage session duration, password requirements, sign-in limits, and upload activity alerts.</p>
 <form method="post" class="security-settings-form">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
@@ -67,6 +67,21 @@
       </div>
     </div>
     <p class="hint">This is a temporary limit per source IP, covering all sign-in submissions. Once the window passes, sign-in is available again.</p>
+  </section>
+
+  <section class="card">
+    <h2>Upload monitoring</h2>
+    <div class="grid g2">
+      <div>
+        <label for="upload-alert-batches">Alert after this many upload batches</label>
+        <input id="upload-alert-batches" name="upload_alert_batch_threshold" type="number" min="2" max="100" value="{{ settings.upload_alert_batch_threshold }}" required>
+      </div>
+      <div>
+        <label for="upload-alert-window">Within this window</label>
+        <div class="input-unit"><input id="upload-alert-window" name="upload_alert_window_minutes" type="number" min="1" max="1440" value="{{ settings.upload_alert_window_minutes }}" required><span>minutes</span></div>
+      </div>
+    </div>
+    <p class="hint">Counts successful upload submissions by account. Each account gets at most one upload alert per cooldown window. Alerts go to active super admins.</p>
   </section>
 
   {% if settings.password_expiry_days > 0 %}

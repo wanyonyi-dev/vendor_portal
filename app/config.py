@@ -56,6 +56,8 @@ class Config:
     SECURITY_ALERT_FAILURE_THRESHOLD = max(2, int(os.environ.get("SECURITY_ALERT_FAILURE_THRESHOLD", 5)))
     SECURITY_ALERT_WINDOW_MINUTES = max(1, int(os.environ.get("SECURITY_ALERT_WINDOW_MINUTES", 15)))
     SECURITY_ALERT_COOLDOWN_MINUTES = max(1, int(os.environ.get("SECURITY_ALERT_COOLDOWN_MINUTES", 30)))
+    SECURITY_ALERT_UPLOAD_BATCH_THRESHOLD = max(2, int(os.environ.get("SECURITY_ALERT_UPLOAD_BATCH_THRESHOLD", 5)))
+    SECURITY_ALERT_UPLOAD_WINDOW_MINUTES = max(1, int(os.environ.get("SECURITY_ALERT_UPLOAD_WINDOW_MINUTES", 10)))
 
     # Mail (optional). Without SMTP, the UI shows invite / reset links to copy.
     SMTP_HOST = os.environ.get("SMTP_HOST", "")

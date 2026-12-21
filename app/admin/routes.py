@@ -111,6 +111,12 @@ def email_settings():
             db.session.rollback()
             flash(str(exc), "error")
         else:
+            g.audit_action = "Email delivery settings updated"
+            g.audit_category = "Security"
+            g.audit_details = (
+                f"SMTP host {host or '(empty)'}, port {port}, security {security}, "
+                f"sender {mail_from}; credentials were not recorded."
+            )
             flash("Email settings saved. Environment values are used only until an admin setting is saved.", "success")
         return redirect(url_for("admin.email_settings"))
 
@@ -124,6 +130,9 @@ def email_settings_reset():
     if row:
         db.session.delete(row)
         db.session.commit()
+    g.audit_action = "Email delivery settings reverted"
+    g.audit_category = "Security"
+    g.audit_details = "Database SMTP overrides were removed; the portal now uses environment email settings."
     flash("Email settings now use the environment values.", "success")
     return redirect(url_for("admin.email_settings"))
 
@@ -200,6 +209,9 @@ def sms_settings():
             db.session.rollback()
             flash(str(exc), "error")
         else:
+            g.audit_action = "SMS delivery settings updated"
+            g.audit_category = "Security"
+            g.audit_details = f"Onfon sender ID {sender_id} and API username were updated; credentials were not recorded."
             flash("Onfon SMS settings saved. Environment values are used until an admin setting is saved.", "success")
         return redirect(url_for("admin.sms_settings"))
     return render_template("admin/sms_settings.html", settings=sms_settings_for_admin())
@@ -212,6 +224,9 @@ def sms_settings_reset():
     if row:
         db.session.delete(row)
         db.session.commit()
+    g.audit_action = "SMS delivery settings reverted"
+    g.audit_category = "Security"
+    g.audit_details = "Database Onfon overrides were removed; the portal now uses environment SMS settings."
     flash("SMS settings now use the environment values.", "success")
     return redirect(url_for("admin.sms_settings"))
 
@@ -248,6 +263,7 @@ def sms_settings_test():
 def two_factor_settings():
     if request.method == "POST":
         settings = db.session.get(TwoFactorSettings, 1)
+        previous_global = (settings.enabled, settings.method) if settings else (False, "email")
         if settings is None:
             settings = TwoFactorSettings(id=1)
             db.session.add(settings)
@@ -259,6 +275,9 @@ def two_factor_settings():
         settings.enabled, settings.method, settings.updated_by = enabled, method, current_user.id
 
         vendors = Vendor.query.order_by(Vendor.name).all()
+        previous_vendors = {
+            item.id: (item.name, item.two_factor_override, item.two_factor_method) for item in vendors
+        }
         for item in vendors:
             override = request.form.get(f"vendor_{item.id}_override", "")
             vendor_method = request.form.get(f"vendor_{item.id}_method", "")
@@ -298,7 +317,27 @@ def two_factor_settings():
             flash(str(exc), "error")
         else:
             g.audit_action = "Two-factor settings updated"
-            g.audit_details = "Global and per-vendor login verification policies were updated."
+            g.audit_category = "Security"
+            changes = []
+            if previous_global != (enabled, method):
+                changes.append(
+                    f"Global policy {previous_global[0]}/{previous_global[1]} → {enabled}/{method}"
+                )
+            current_vendor_policies = {
+                item.id: (item.two_factor_override, item.two_factor_method) for item in vendors
+            }
+            changed_vendors = []
+            for item_id, (name, old_override, old_method) in previous_vendors.items():
+                new_override, new_method = current_vendor_policies[item_id]
+                if (old_override, old_method) != (new_override, new_method):
+                    old_policy = f"{old_override or 'inherit'}/{old_method or 'global'}"
+                    new_policy = f"{new_override or 'inherit'}/{new_method or 'global'}"
+                    changed_vendors.append(f"{name}: {old_policy} → {new_policy}")
+            if changed_vendors:
+                changes.append("Vendor overrides: " + ", ".join(changed_vendors[:8]))
+                if len(changed_vendors) > 8:
+                    changes.append(f"and {len(changed_vendors) - 8} more vendor changes")
+            g.audit_details = "; ".join(changes) or "Saved the global and per-vendor two-factor policy; no values changed."
             flash("Two-factor authentication settings saved.", "success")
         return redirect(url_for("admin.two_factor_settings"))
 
@@ -324,10 +363,13 @@ def security_settings():
             password_expiry_reminder_days = int(request.form.get("password_expiry_reminder_days", ""))
             login_attempts = int(request.form.get("login_attempts", ""))
             login_window = int(request.form.get("login_window_minutes", ""))
+            upload_alert_threshold = int(request.form.get("upload_alert_batch_threshold", ""))
+            upload_alert_window = int(request.form.get("upload_alert_window_minutes", ""))
         except (TypeError, ValueError):
-            flash("Enter whole numbers for each timeout, password length, and sign-in limit.", "error")
+            flash("Enter whole numbers for each timeout, password length, and alert limit.", "error")
             return redirect(url_for("admin.security_settings"))
 
+        previous = get_security_settings()
         if not 1 <= idle_timeout <= 480:
             flash("Idle timeout must be between 1 and 480 minutes.", "error")
         elif not 1 <= session_lifetime <= 168:
@@ -342,6 +384,10 @@ def security_settings():
             flash("Sign-in attempts must be between 2 and 50.", "error")
         elif not 1 <= login_window <= 60:
             flash("The sign-in limit window must be between 1 and 60 minutes.", "error")
+        elif not 2 <= upload_alert_threshold <= 100:
+            flash("Upload alert threshold must be between 2 and 100 batches.", "error")
+        elif not 1 <= upload_alert_window <= 1440:
+            flash("Upload alert window must be between 1 and 1440 minutes.", "error")
         else:
             settings = db.session.get(SecuritySettings, 1)
             if settings is None:
@@ -358,11 +404,48 @@ def security_settings():
             settings.password_expiry_reminder_days = password_expiry_reminder_days
             settings.login_attempts = login_attempts
             settings.login_window_minutes = login_window
+            settings.upload_alert_batch_threshold = upload_alert_threshold
+            settings.upload_alert_window_minutes = upload_alert_window
             settings.updated_by = current_user.id
             db.session.commit()
             apply_security_settings(current_app)
             g.audit_action = "Security settings updated"
-            g.audit_details = "Session timeout, password policy, and sign-in rate limits were updated."
+            g.audit_category = "Security"
+            after = {
+                "idle_timeout_minutes": idle_timeout,
+                "session_lifetime_hours": session_lifetime,
+                "password_min_length": password_minimum,
+                "password_require_number": request.form.get("password_require_number") == "1",
+                "password_require_uppercase": request.form.get("password_require_uppercase") == "1",
+                "password_require_special": request.form.get("password_require_special") == "1",
+                "password_expiry_days": password_expiry_days,
+                "password_expiry_reminders_enabled": request.form.get("password_expiry_reminders_enabled") == "1",
+                "password_expiry_reminder_days": password_expiry_reminder_days,
+                "login_attempts": login_attempts,
+                "login_window_minutes": login_window,
+                "upload_alert_batch_threshold": upload_alert_threshold,
+                "upload_alert_window_minutes": upload_alert_window,
+            }
+            labels = {
+                "idle_timeout_minutes": "idle timeout (minutes)",
+                "session_lifetime_hours": "maximum session (hours)",
+                "password_min_length": "minimum password length",
+                "password_require_number": "require number",
+                "password_require_uppercase": "require uppercase",
+                "password_require_special": "require special character",
+                "password_expiry_days": "password expiry (days)",
+                "password_expiry_reminders_enabled": "expiry reminders",
+                "password_expiry_reminder_days": "expiry reminder window (days)",
+                "login_attempts": "sign-in attempts",
+                "login_window_minutes": "sign-in window (minutes)",
+                "upload_alert_batch_threshold": "upload batch threshold",
+                "upload_alert_window_minutes": "upload alert window (minutes)",
+            }
+            changes = [
+                f"{labels[key]}: {previous[key]} → {value}"
+                for key, value in after.items() if previous.get(key) != value
+            ]
+            g.audit_details = "; ".join(changes) or "Security settings saved; no values changed."
             flash("Security settings saved.", "success")
             return redirect(url_for("admin.security_settings"))
 
@@ -423,6 +506,7 @@ def upload_settings_save():
     except ValueError as exc:
         flash(str(exc), "error")
         return redirect(url_for("admin.templates"))
+    previous_extensions = get_upload_extensions()
     settings = db.session.get(UploadSettings, 1)
     if settings is None:
         settings = UploadSettings(id=1)
@@ -431,6 +515,10 @@ def upload_settings_save():
     settings.updated_by = current_user.id
     db.session.commit()
     g.audit_action = "Vendor upload file types updated"
+    g.audit_category = "Security"
+    old_types = ", ".join(ext.upper() for ext in previous_extensions)
+    new_types = ", ".join(ext.upper() for ext in extensions)
+    g.audit_details = f"Allowed vendor upload extensions changed from [{old_types}] to [{new_types}]."
     flash("Vendor upload file types saved.", "success")
     return redirect(url_for("admin.templates"))
 

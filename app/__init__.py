@@ -166,7 +166,11 @@ def create_app(config=None):
             actor = g.get("audit_actor", actor)
             actor_email = g.get("audit_actor_email", actor.email if actor else None)
         elif g.get("audit_action"):
-            category = "Authentication"
+            category = g.get("audit_category") or (
+                "Authentication" if endpoint.startswith("auth.")
+                else "Security" if endpoint.startswith("admin.")
+                else "Activity"
+            )
             action = g.audit_action[:120]
             details = g.get("audit_details", "Account security activity completed.")
             actor = g.get("audit_actor", actor)
@@ -216,6 +220,17 @@ def create_app(config=None):
                 ):
                     from .services.security_monitoring import alert_repeated_sign_in_failures
                     alert_repeated_sign_in_failures(app, event["ip_address"])
+                elif category == "Activity" and action == "Vendor upload batch":
+                    from .services.security_monitoring import alert_repeated_upload_batches
+                    from .services.security_settings import get_security_settings
+                    upload_policy = get_security_settings()
+                    alert_repeated_upload_batches(
+                        app, event, upload_policy["upload_alert_batch_threshold"],
+                        upload_policy["upload_alert_window_minutes"],
+                    )
+                elif category == "Security" and endpoint.startswith("admin."):
+                    from .services.security_monitoring import notify_sensitive_admin_change
+                    notify_sensitive_admin_change(app, event)
             except SQLAlchemyError:
                 app.logger.exception("Could not persist audit event")
         return resp

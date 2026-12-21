@@ -343,6 +343,8 @@ class SecuritySettings(db.Model):
     password_expiry_reminder_days = db.Column(db.Integer, nullable=False, default=7)
     login_attempts = db.Column(db.Integer, nullable=False, default=10)
     login_window_minutes = db.Column(db.Integer, nullable=False, default=1)
+    upload_alert_batch_threshold = db.Column(db.Integer, nullable=False, default=5)
+    upload_alert_window_minutes = db.Column(db.Integer, nullable=False, default=10)
     updated_by = db.Column(db.Integer)
     updated_at = db.Column(db.DateTime, nullable=False, default=utcnow, onupdate=utcnow)
 

@@ -23,6 +23,8 @@ def get_security_settings():
         "password_expiry_reminder_days": current_app.config["PASSWORD_EXPIRY_REMINDER_DAYS"],
         "login_attempts": current_app.config["LOGIN_RATE_LIMIT_ATTEMPTS"],
         "login_window_minutes": current_app.config["LOGIN_RATE_LIMIT_WINDOW_MINUTES"],
+        "upload_alert_batch_threshold": current_app.config["SECURITY_ALERT_UPLOAD_BATCH_THRESHOLD"],
+        "upload_alert_window_minutes": current_app.config["SECURITY_ALERT_UPLOAD_WINDOW_MINUTES"],
     }
     try:
         with db.engine.connect() as connection:
@@ -53,6 +55,8 @@ def apply_security_settings(app):
     app.config["PASSWORD_EXPIRY_REMINDER_DAYS"] = settings["password_expiry_reminder_days"]
     app.config["LOGIN_RATE_LIMIT_ATTEMPTS"] = settings["login_attempts"]
     app.config["LOGIN_RATE_LIMIT_WINDOW_MINUTES"] = settings["login_window_minutes"]
+    app.config["SECURITY_ALERT_UPLOAD_BATCH_THRESHOLD"] = settings["upload_alert_batch_threshold"]
+    app.config["SECURITY_ALERT_UPLOAD_WINDOW_MINUTES"] = settings["upload_alert_window_minutes"]
     return settings
 
 

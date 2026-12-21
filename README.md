@@ -70,6 +70,14 @@ listed under **Activity logs → Security** and are limited to one per IP every
 `SECURITY_ALERT_COOLDOWN_MINUTES`. Alerts use the configured SMTP settings; if
 email delivery is unavailable, the failed alert attempt is recorded in Security
 logs and in the application log.
+Successful vendor upload batches are counted per account; the default alert is
+five batches in ten minutes with the shared 30-minute cooldown. The threshold
+and window are configurable on the Security settings page. Super-admin changes
+to security policies, upload file types, and email or SMS delivery settings are
+recorded as Security events and emailed to active super admins. Credentials are
+never included in those audit details. Existing databases should run
+`deploy/security-upload-monitoring.sql` after the earlier security settings
+migration. Fresh databases include the monitoring settings.
 Run `deploy/email-settings.sql` once on an existing database to enable
 admin-managed SMTP settings. A fresh `init-db` creates it automatically.
 Super admins can edit outgoing SMTP settings from **Email settings**.

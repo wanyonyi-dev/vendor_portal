@@ -287,6 +287,8 @@ CREATE TABLE IF NOT EXISTS security_settings (
     password_expiry_reminder_days INT NOT NULL DEFAULT 7,
     login_attempts INT NOT NULL DEFAULT 10,
     login_window_minutes INT NOT NULL DEFAULT 1,
+    upload_alert_batch_threshold INT NOT NULL DEFAULT 5,
+    upload_alert_window_minutes INT NOT NULL DEFAULT 10,
     updated_by INT NULL,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
