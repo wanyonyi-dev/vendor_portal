@@ -57,6 +57,12 @@
   }
 
   if (window.DataTable) {
+    const dtIcons = {
+      share: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>',
+      refresh: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>',
+      columns: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>',
+      search: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'
+    };
     $$('table[data-datatable]').forEach(table => {
       const emptyRow = table.tBodies[0] && table.tBodies[0].querySelector('tr td[colspan]');
       if (emptyRow) return;
@@ -92,9 +98,9 @@
           topStart: [
             'pageLength',
             { buttons: [
-              { extend: 'collection', text: 'Export', buttons: exportButtons },
+              { extend: 'collection', text: 'Export', className: 'dt-btn-export', titleAttr: 'Export table', buttons: exportButtons },
               {
-                text: 'Share', titleAttr: 'Share or copy this page',
+                text: `${dtIcons.share}<span>Share</span>`, className: 'dt-btn-share', titleAttr: 'Share or copy this page',
                 action: () => {
                   const shareData = { title, url: window.location.href };
                   if (navigator.share) {
@@ -107,10 +113,10 @@
                 }
               },
               {
-                text: '↻', titleAttr: 'Refresh table',
+                text: dtIcons.refresh, className: 'dt-btn-icon', attr: { 'aria-label': 'Refresh table' }, titleAttr: 'Refresh table',
                 action: () => window.location.reload()
               },
-              { extend: 'colvis', text: 'Columns' }
+              { extend: 'colvis', text: dtIcons.columns, className: 'dt-btn-icon dt-btn-colvis', attr: { 'aria-label': 'Toggle columns' }, titleAttr: 'Columns' }
             ] }
           ],
           topEnd: 'search',
@@ -119,10 +125,29 @@
         },
         language: {
           lengthMenu: '_MENU_',
+          search: '',
+          searchPlaceholder: 'Search...',
           emptyTable: 'No records to display',
           zeroRecords: 'No matching records found'
         }
       });
+      const dtContainer = table.closest('.dt-container');
+      const searchWrap = dtContainer && dtContainer.querySelector('.dt-search');
+      if (searchWrap && !searchWrap.querySelector('.dt-search-group')) {
+        const searchInput = searchWrap.querySelector('input');
+        if (searchInput) {
+          searchInput.setAttribute('aria-label', 'Search table');
+          if (!searchInput.getAttribute('placeholder')) searchInput.setAttribute('placeholder', 'Search...');
+          const group = document.createElement('div');
+          group.className = 'dt-search-group';
+          const iconBox = document.createElement('span');
+          iconBox.className = 'dt-search-icon';
+          iconBox.setAttribute('aria-hidden', 'true');
+          iconBox.innerHTML = dtIcons.search;
+          group.append(iconBox, searchInput);
+          searchWrap.replaceChildren(group);
+        }
+      }
       const updatePageJump = () => {
         const info = dataTable.page.info();
         const footer = table.closest('.dt-container')

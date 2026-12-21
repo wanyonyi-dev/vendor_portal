@@ -13,12 +13,26 @@ from flask_login import current_user, login_required
 # ---------- passwords ----------
 def validate_password(pw: str):
     """Return an error message, or None when the password is acceptable."""
-    if len(pw) < 10:
-        return "Password must be at least 10 characters."
+    minimum = current_app.config.get("PASSWORD_MIN_LENGTH", 10)
+    if len(pw) < minimum:
+        return f"Password must be at least {minimum} characters."
     if len(pw.encode()) > 72:
         return "Password is too long (max 72 bytes)."
-    if not re.search(r"[A-Za-z]", pw) or not re.search(r"\d", pw):
-        return "Password must contain letters and at least one number."
+    if not re.search(r"[A-Za-z]", pw):
+        return "Password must contain at least one letter."
+    requirements = []
+    if current_app.config.get("PASSWORD_REQUIRE_NUMBER", True) and not re.search(r"\d", pw):
+        requirements.append("a number")
+    if current_app.config.get("PASSWORD_REQUIRE_UPPERCASE", False) and not re.search(r"[A-Z]", pw):
+        requirements.append("an uppercase letter")
+    if current_app.config.get("PASSWORD_REQUIRE_SPECIAL", False) and not re.search(r"[^A-Za-z0-9]", pw):
+        requirements.append("a special character")
+    if requirements:
+        if len(requirements) == 1:
+            required_text = requirements[0]
+        else:
+            required_text = ", ".join(requirements[:-1]) + " and " + requirements[-1]
+        return f"Password must contain {required_text}."
     return None
 
 

@@ -16,7 +16,15 @@
 .dt-button-collection .dt-button{display:block;width:100%;margin:2px 0;text-align:left}
 .dt-container .dt-button:focus-visible,.dt-container input:focus,.dt-container select:focus{outline:2px solid var(--focus-ring);outline-offset:1px}
 .dt-container table.dataTable{margin:0!important;border-collapse:separate;border-spacing:0}
-.dt-container table.dataTable thead th,.dt-container table.dataTable thead td{padding:11px 12px;border-bottom:1px solid var(--border);background:var(--surface-soft);color:var(--mut);font-size:12px;font-weight:650;letter-spacing:0;text-transform:none;white-space:nowrap}
+.dt-container table.dataTable thead th,.dt-container table.dataTable thead td{padding:11px 12px;border-top:1px solid var(--border);border-bottom:1px solid var(--border);background:var(--surface-soft);color:var(--ink);font-size:12.5px;font-weight:600;letter-spacing:0;text-transform:none;white-space:nowrap}
+.dt-container table.dataTable thead th:not(:last-child),.dt-container table.dataTable thead td:not(:last-child){border-right:1px solid var(--border)}
+.dt-container table.dataTable thead>tr>th.dt-orderable-asc .dt-column-order,.dt-container table.dataTable thead>tr>th.dt-orderable-desc .dt-column-order{opacity:0;transition:opacity .15s ease}
+.dt-container table.dataTable thead>tr>th.dt-orderable-asc:hover .dt-column-order,.dt-container table.dataTable thead>tr>th.dt-orderable-desc:hover .dt-column-order{opacity:.45}
+.dt-container table.dataTable thead>tr>th.dt-ordering-asc .dt-column-order,.dt-container table.dataTable thead>tr>th.dt-ordering-desc .dt-column-order{opacity:1;width:18px;height:18px;border-radius:50%;background:var(--surface-hover);align-self:center;margin-left:6px}
+.dt-container table.dataTable thead>tr>th.dt-ordering-asc .dt-column-order:before,.dt-container table.dataTable thead>tr>th.dt-ordering-asc .dt-column-order:after,.dt-container table.dataTable thead>tr>th.dt-ordering-desc .dt-column-order:before,.dt-container table.dataTable thead>tr>th.dt-ordering-desc .dt-column-order:after{left:50%;transform:translateX(-50%)}
+.dt-container table.dataTable thead>tr>th.dt-ordering-asc .dt-column-order:after,.dt-container table.dataTable thead>tr>th.dt-ordering-desc .dt-column-order:before{display:none}
+.dt-container table.dataTable thead>tr>th.dt-ordering-asc .dt-column-order:before{top:50%;bottom:auto;transform:translate(-50%,-60%)}
+.dt-container table.dataTable thead>tr>th.dt-ordering-desc .dt-column-order:after{top:50%;bottom:auto;transform:translate(-50%,-40%)}
 .dt-container table.dataTable tbody th,.dt-container table.dataTable tbody td{padding:17px 12px;border-bottom:1px solid var(--border);background:var(--card);color:var(--ink);font-size:14px;line-height:1.5;vertical-align:middle}
 .dt-container table.dataTable tbody tr:last-child th,.dt-container table.dataTable tbody tr:last-child td{border-bottom:0}
 .dt-container table.dataTable tbody tr:hover th,.dt-container table.dataTable tbody tr:hover td{background:var(--surface-hover)}
@@ -30,25 +38,37 @@ html[data-theme="dark"] .dt-container .dt-search input,html[data-theme="dark"] .
 @media(max-width:760px){.card.tight:has(.dt-container){padding:10px}.dt-container .dt-layout-row:not(.dt-layout-table){align-items:flex-start;flex-wrap:wrap}.dt-container .dt-layout-cell{flex:1 1 100%;width:100%}.dt-container .dt-layout-cell.dt-layout-end{justify-content:flex-start;flex-wrap:wrap}.dt-container .dt-search{width:100%}.dt-container .dt-search label{width:100%}.dt-container .dt-search input{flex:1;min-width:0;width:auto;max-width:none}.dt-container table.dataTable tbody th,.dt-container table.dataTable tbody td{padding:14px 10px}}
 @media print{.print-page .dt-container .dt-layout-row:first-child,.print-page .dt-container .dt-layout-row:last-child{display:none!important}.print-page .dt-container{overflow:visible!important}}
 
-/* Toolbar controls: keep actions grouped on the left and search clear on the right. */
-.dt-container .dt-layout-row:not(.dt-layout-table):first-child{align-items:center;min-height:50px;margin-bottom:12px}
-.dt-container .dt-layout-row:not(.dt-layout-table):first-child .dt-layout-cell{align-items:center;gap:9px}
+/* Toolbar controls: unified height, joined button group on the left, icon search group on the right. */
+.dt-container .dt-layout-row:not(.dt-layout-table):first-child{align-items:center;min-height:40px;margin-bottom:12px}
+.dt-container .dt-layout-row:not(.dt-layout-table):first-child .dt-layout-cell{align-items:center;gap:8px}
 .dt-container .dt-layout-row:not(.dt-layout-table):first-child .dt-layout-cell.dt-layout-start{flex-wrap:wrap}
 .dt-container .dt-layout-row:not(.dt-layout-table):first-child .dt-layout-cell.dt-layout-end{margin-left:auto}
 .dt-container .dt-length label{gap:0}
-.dt-container .dt-search label{display:flex;flex-direction:column;align-items:flex-start;gap:4px;color:var(--mut);font-size:12px;font-weight:600;line-height:1.2}
-.dt-container .dt-search input,.dt-container .dt-length select{height:38px;border-color:var(--input-border);border-radius:7px;background:var(--card);transition:border-color .15s ease,box-shadow .15s ease}
-.dt-container .dt-search input{width:248px;min-width:200px;padding:8px 11px}
-.dt-container .dt-length select{min-width:78px;padding:7px 28px 7px 10px}
-.dt-container .dt-buttons{align-items:center;gap:7px}
-.dt-container .dt-button{min-height:36px;padding:7px 12px;border-color:var(--input-border);border-radius:6px;background:var(--surface-soft);color:var(--ink);font-size:12px;font-weight:600;line-height:1.25;transition:border-color .15s ease,background-color .15s ease,color .15s ease,box-shadow .15s ease}
-.dt-container .dt-button:hover:not(.disabled),.dt-container .dt-button:focus:not(.disabled){border-color:var(--brand);background:var(--brand-primary-light);color:var(--brand)}
-.dt-container .dt-button:active:not(.disabled){background:var(--surface-hover);box-shadow:inset 0 1px 2px rgba(20,35,60,.12)}
-.dt-container .dt-button:focus-visible,.dt-container input:focus,.dt-container select:focus{outline:none;box-shadow:0 0 0 3px var(--focus-ring)}
-.dt-button-collection .dt-button{min-height:34px;background:var(--card)}
-html[data-theme="dark"] .dt-container .dt-button:hover:not(.disabled),html[data-theme="dark"] .dt-container .dt-button:focus:not(.disabled){background:var(--brand-primary-light)}
+.dt-container .dt-length select{height:36px;min-width:72px;padding:6px 28px 6px 10px;border:1px solid var(--input-border);border-radius:6px;background:var(--card);color:var(--ink);font-size:13px;font-weight:500;transition:border-color .15s ease,box-shadow .15s ease}
+.dt-container .dt-buttons{display:inline-flex;flex-wrap:nowrap;align-items:stretch;gap:0}
+.dt-container .dt-layout-row .dt-buttons>.dt-button{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;min-height:36px;margin:0;padding:0 12px;border:1px solid var(--input-border);border-radius:0;background:var(--card);color:var(--ink);font-size:12.5px;font-weight:500;line-height:1;transition:border-color .15s ease,background-color .15s ease,color .15s ease,box-shadow .15s ease}
+.dt-container .dt-layout-row .dt-buttons>.dt-button+.dt-button{margin-left:-1px}
+.dt-container .dt-layout-row .dt-buttons>.dt-button:first-child{border-top-left-radius:6px;border-bottom-left-radius:6px}
+.dt-container .dt-layout-row .dt-buttons>.dt-button:last-child{border-top-right-radius:6px;border-bottom-right-radius:6px}
+.dt-container .dt-layout-row .dt-buttons>.dt-button.dt-btn-icon{width:36px;padding:0}
+.dt-container .dt-layout-row .dt-buttons>.dt-button .dt-button-down-arrow{display:none}
+.dt-container .dt-button svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.dt-container .dt-button>span{display:inline-flex;align-items:center;gap:6px}
+.dt-container .dt-layout-row .dt-buttons>.dt-button:hover:not(.disabled),.dt-container .dt-layout-row .dt-buttons>.dt-button:focus-visible:not(.disabled){z-index:2;border-color:var(--brand);background:var(--surface-hover);color:var(--brand)}
+.dt-container .dt-layout-row .dt-buttons>.dt-button:active:not(.disabled){z-index:2;background:var(--surface-soft);box-shadow:inset 0 1px 2px rgba(20,35,60,.1)}
+.dt-container .dt-search .dt-search-group{display:inline-flex;align-items:stretch;width:256px;height:36px;border-radius:6px;transition:box-shadow .15s ease}
+.dt-container .dt-search .dt-search-icon{display:inline-flex;align-items:center;justify-content:center;width:36px;flex-shrink:0;border:1px solid var(--input-border);border-right:0;border-radius:6px 0 0 6px;background:var(--card);color:var(--mut);pointer-events:none;transition:border-color .15s ease,color .15s ease}
+.dt-container .dt-search .dt-search-icon svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.dt-container .dt-search .dt-search-group input{flex:1;min-width:0;width:auto;height:36px;margin:0;padding:6px 11px;border:1px solid var(--input-border);border-radius:0 6px 6px 0;background:var(--card);color:var(--ink);font:inherit;font-size:13px;transition:border-color .15s ease,box-shadow .15s ease}
+.dt-container .dt-search .dt-search-group input::placeholder{color:var(--mut);opacity:.85}
+.dt-container .dt-search .dt-search-group:focus-within{box-shadow:0 0 0 3px var(--focus-ring)}
+.dt-container .dt-search .dt-search-group:focus-within .dt-search-icon,.dt-container .dt-search .dt-search-group:focus-within input{border-color:var(--brand);outline:none;box-shadow:none}
+.dt-container .dt-search .dt-search-group:focus-within .dt-search-icon{color:var(--brand)}
+.dt-container .dt-button:focus-visible,.dt-container select:focus-visible{outline:none;box-shadow:0 0 0 3px var(--focus-ring)}
+.dt-button-collection .dt-button{min-height:34px;border-radius:6px;background:var(--card)}
+html[data-theme="dark"] .dt-container .dt-layout-row .dt-buttons>.dt-button:hover:not(.disabled),html[data-theme="dark"] .dt-container .dt-layout-row .dt-buttons>.dt-button:focus-visible:not(.disabled){background:var(--surface-hover)}
 @media(max-width:760px){
-  .dt-container .dt-layout-row:not(.dt-layout-table):first-child{gap:12px}
+  .dt-container .dt-layout-row:not(.dt-layout-table):first-child{gap:10px}
   .dt-container .dt-layout-row:not(.dt-layout-table):first-child .dt-layout-cell.dt-layout-end{margin-left:0}
-  .dt-container .dt-search input{width:100%;min-width:0}
+  .dt-container .dt-search-group{width:100%}
 }

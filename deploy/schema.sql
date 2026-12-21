@@ -1,4 +1,4 @@
--- Complete fresh-setup schema for bylon_vendor_portal (all 17 tables).
+-- Complete fresh-setup schema for bylon_vendor_portal (all 18 tables).
 -- Run once on a new database instead of running individual incremental deploy/*.sql files,
 -- or use `flask --app wsgi init-db` to create the same schema via SQLAlchemy.
 
@@ -29,6 +29,8 @@ CREATE TABLE IF NOT EXISTS users (
     two_factor_personal_enabled BOOLEAN NOT NULL DEFAULT FALSE,
     two_factor_personal_method VARCHAR(10) NULL,
     password_hash VARCHAR(100) NOT NULL,
+    password_changed_at DATETIME NULL,
+    password_expiry_reminder_sent_for DATETIME NULL,
     first_name VARCHAR(80) NULL,
     last_name VARCHAR(80) NULL,
     role VARCHAR(20) NOT NULL DEFAULT 'vendor_user',
@@ -268,6 +270,23 @@ CREATE TABLE IF NOT EXISTS two_factor_settings (
     id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     enabled BOOLEAN NOT NULL DEFAULT FALSE,
     method VARCHAR(10) NOT NULL DEFAULT 'email',
+    updated_by INT NULL,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS security_settings (
+    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    idle_timeout_minutes INT NOT NULL DEFAULT 30,
+    session_lifetime_hours INT NOT NULL DEFAULT 12,
+    password_min_length INT NOT NULL DEFAULT 10,
+    password_require_number BOOLEAN NOT NULL DEFAULT TRUE,
+    password_require_uppercase BOOLEAN NOT NULL DEFAULT FALSE,
+    password_require_special BOOLEAN NOT NULL DEFAULT FALSE,
+    password_expiry_days INT NOT NULL DEFAULT 0,
+    password_expiry_reminders_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    password_expiry_reminder_days INT NOT NULL DEFAULT 7,
+    login_attempts INT NOT NULL DEFAULT 10,
+    login_window_minutes INT NOT NULL DEFAULT 1,
     updated_by INT NULL,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

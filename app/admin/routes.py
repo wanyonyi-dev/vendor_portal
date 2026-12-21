@@ -17,7 +17,7 @@ from ..accounts import invite_user
 from ..extensions import db
 from ..models import (AuditEvent, DOCUMENT_STATUSES, DOCUMENT_TYPES, MailSettings, SmsSettings, LPO, LPOItem,
                       Vendor, VendorDocument, VendorDocumentExtraction, VendorExtractionTemplate,
-                      VendorPayment, TwoFactorSettings, User, utcnow)
+                      VendorPayment, SecuritySettings, TwoFactorSettings, User, utcnow)
 from ..security import encrypt, super_admin_required
 from ..services.document_extraction import apply_manual_extraction, process_document, update_document_status
 from ..services.notifications import send_notifications_async
@@ -26,6 +26,8 @@ from ..services.mailer import mail_configured, mail_settings_for_admin, send_mai
 from ..services.sms import (SmsGatewayError, get_onfon_balance, normalize_kenyan_phone, send_onfon_sms,
                             sms_settings_for_admin)
 from ..services.two_factor import METHODS, delivery_ready
+from ..services.security_settings import apply_security_settings, get_security_settings
+from ..services.password_expiry import password_expiry_status
 from ..services.branding import (_adjust_colour_for_contrast, _colour_contrast, _contrasting_colour,
                                  THEME_COLOURS, portal_theme, remove_portal_logo,
                                  save_portal_logo, save_portal_theme, validate_portal_theme)
@@ -306,6 +308,78 @@ def two_factor_settings():
         vendors=Vendor.query.order_by(Vendor.name).all(),
         user_counts={vendor.id: User.query.filter_by(vendor_id=vendor.id, is_active_flag=True).count()
                      for vendor in Vendor.query.all()},
+    )
+
+
+@bp.route("/security-settings", methods=["GET", "POST"])
+@super_admin_required
+def security_settings():
+    if request.method == "POST":
+        try:
+            idle_timeout = int(request.form.get("idle_timeout_minutes", ""))
+            session_lifetime = int(request.form.get("session_lifetime_hours", ""))
+            password_minimum = int(request.form.get("password_min_length", ""))
+            password_expiry_days = int(request.form.get("password_expiry_days", ""))
+            password_expiry_reminder_days = int(request.form.get("password_expiry_reminder_days", ""))
+            login_attempts = int(request.form.get("login_attempts", ""))
+            login_window = int(request.form.get("login_window_minutes", ""))
+        except (TypeError, ValueError):
+            flash("Enter whole numbers for each timeout, password length, and sign-in limit.", "error")
+            return redirect(url_for("admin.security_settings"))
+
+        if not 1 <= idle_timeout <= 480:
+            flash("Idle timeout must be between 1 and 480 minutes.", "error")
+        elif not 1 <= session_lifetime <= 168:
+            flash("Maximum session lifetime must be between 1 and 168 hours.", "error")
+        elif not 10 <= password_minimum <= 64:
+            flash("Minimum password length must be between 10 and 64 characters.", "error")
+        elif not 0 <= password_expiry_days <= 3650:
+            flash("Password expiry must be between 1 and 3650 days, or 0 to disable expiry.", "error")
+        elif not 1 <= password_expiry_reminder_days <= 90:
+            flash("Password expiry reminders must be between 1 and 90 days before expiry.", "error")
+        elif not 2 <= login_attempts <= 50:
+            flash("Sign-in attempts must be between 2 and 50.", "error")
+        elif not 1 <= login_window <= 60:
+            flash("The sign-in limit window must be between 1 and 60 minutes.", "error")
+        else:
+            settings = db.session.get(SecuritySettings, 1)
+            if settings is None:
+                settings = SecuritySettings(id=1)
+                db.session.add(settings)
+            settings.idle_timeout_minutes = idle_timeout
+            settings.session_lifetime_hours = session_lifetime
+            settings.password_min_length = password_minimum
+            settings.password_require_number = request.form.get("password_require_number") == "1"
+            settings.password_require_uppercase = request.form.get("password_require_uppercase") == "1"
+            settings.password_require_special = request.form.get("password_require_special") == "1"
+            settings.password_expiry_days = password_expiry_days
+            settings.password_expiry_reminders_enabled = request.form.get("password_expiry_reminders_enabled") == "1"
+            settings.password_expiry_reminder_days = password_expiry_reminder_days
+            settings.login_attempts = login_attempts
+            settings.login_window_minutes = login_window
+            settings.updated_by = current_user.id
+            db.session.commit()
+            apply_security_settings(current_app)
+            g.audit_action = "Security settings updated"
+            g.audit_details = "Session timeout, password policy, and sign-in rate limits were updated."
+            flash("Security settings saved.", "success")
+            return redirect(url_for("admin.security_settings"))
+
+    settings = get_security_settings()
+    password_users = []
+    password_statuses = {}
+    if settings["password_expiry_days"] > 0:
+        password_users = User.query.options(joinedload(User.vendor)).filter_by(
+            is_active_flag=True
+        ).order_by(User.email).all()
+        password_statuses = {
+            user.id: password_expiry_status(user) for user in password_users
+        }
+    return render_template(
+        "admin/security_settings.html",
+        settings=settings,
+        password_users=password_users,
+        password_statuses=password_statuses,
     )
 
 

@@ -5,7 +5,7 @@ from decimal import Decimal
 from logging.handlers import RotatingFileHandler
 
 import click
-from flask import Flask, flash, g, jsonify, render_template, request, session, url_for
+from flask import Flask, flash, g, jsonify, redirect, render_template, request, session, url_for
 from flask_login import current_user, logout_user
 from werkzeug.middleware.proxy_fix import ProxyFix
 from sqlalchemy.exc import SQLAlchemyError
@@ -41,9 +41,28 @@ def create_app(config=None):
         g.audit_vendor = current_vendor() if current_user.is_authenticated else None
 
     @app.before_request
+    def load_admin_security_policy():
+        from .services.security_settings import apply_security_settings
+        apply_security_settings(app)
+
+    @app.before_request
     def enforce_idle_timeout():
         if not current_user.is_authenticated:
             return
+        from .services.password_expiry import password_expiry_status
+        expiry = password_expiry_status(current_user)
+        if expiry and expiry["expired"]:
+            actor = current_user._get_current_object()
+            g.audit_action = "Signed out due to expired password"
+            g.audit_details = "The authenticated account password exceeded the configured expiry period."
+            g.audit_actor = actor
+            g.audit_actor_email = actor.email
+            logout_user()
+            session.clear()
+            flash("Your password has expired. Request a reset link to continue.", "warning")
+            if request.path.startswith("/api/"):
+                return jsonify(error="Password expired. Reset your password and sign in again."), 401
+            return redirect(url_for("auth.forgot"))
         now = time.time()
         try:
             last_activity = float(session.get("idle_last_activity", now))
@@ -261,6 +280,8 @@ def _cli(app):
     def create_superadmin(email, password):
         from .models import User
         from .security import hash_password, validate_password
+        from .services.security_settings import apply_security_settings
+        apply_security_settings(app)
         err = validate_password(password)
         if err:
             raise click.ClickException(err)
@@ -278,6 +299,8 @@ def _cli(app):
         """Create a local demo vendor and administrator."""
         from .models import Vendor, User
         from .security import hash_password, validate_password
+        from .services.security_settings import apply_security_settings
+        apply_security_settings(app)
         err = validate_password(password)
         if err:
             raise click.ClickException(err)
@@ -290,3 +313,23 @@ def _cli(app):
                             vendor_id=c.id, first_name="Demo", last_name="Admin"))
         db.session.commit()
         click.echo(f"Demo vendor created. Sign in as {email}. Do NOT use this command on a real server.")
+
+    @app.cli.command("send-password-expiry-reminders")
+    def send_password_expiry_reminders():
+        """Send configured password-expiry reminders to active users."""
+        from .models import User
+        from .services.password_expiry import send_password_expiry_reminder
+        from .services.security_settings import apply_security_settings
+
+        settings = apply_security_settings(app)
+        if not settings["password_expiry_days"] or not settings["password_expiry_reminders_enabled"]:
+            click.echo("Password expiry reminders are disabled.")
+            return
+
+        users = User.query.filter_by(is_active_flag=True).all()
+        sent = 0
+        for user in users:
+            result = send_password_expiry_reminder(user)
+            if result and result["sent"]:
+                sent += 1
+        click.echo(f"Sent {sent} password-expiry reminder(s).")

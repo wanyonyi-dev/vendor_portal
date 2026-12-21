@@ -254,6 +254,8 @@ class User(UserMixin, db.Model):
     two_factor_personal_enabled = db.Column(db.Boolean, nullable=False, default=False)
     two_factor_personal_method = db.Column(db.String(10))
     password_hash = db.Column(db.String(100), nullable=False)
+    password_changed_at = db.Column(db.DateTime, nullable=True, default=utcnow)
+    password_expiry_reminder_sent_for = db.Column(db.DateTime)
     first_name = db.Column(db.String(80))
     last_name = db.Column(db.String(80))
     role = db.Column(db.String(20), nullable=False, default="vendor_user")
@@ -323,6 +325,24 @@ class TwoFactorSettings(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     enabled = db.Column(db.Boolean, nullable=False, default=False)
     method = db.Column(db.String(10), nullable=False, default="email")
+    updated_by = db.Column(db.Integer)
+    updated_at = db.Column(db.DateTime, nullable=False, default=utcnow, onupdate=utcnow)
+
+
+class SecuritySettings(db.Model):
+    __tablename__ = "security_settings"
+    id = db.Column(db.Integer, primary_key=True)
+    idle_timeout_minutes = db.Column(db.Integer, nullable=False, default=30)
+    session_lifetime_hours = db.Column(db.Integer, nullable=False, default=12)
+    password_min_length = db.Column(db.Integer, nullable=False, default=10)
+    password_require_number = db.Column(db.Boolean, nullable=False, default=True)
+    password_require_uppercase = db.Column(db.Boolean, nullable=False, default=False)
+    password_require_special = db.Column(db.Boolean, nullable=False, default=False)
+    password_expiry_days = db.Column(db.Integer, nullable=False, default=0)
+    password_expiry_reminders_enabled = db.Column(db.Boolean, nullable=False, default=True)
+    password_expiry_reminder_days = db.Column(db.Integer, nullable=False, default=7)
+    login_attempts = db.Column(db.Integer, nullable=False, default=10)
+    login_window_minutes = db.Column(db.Integer, nullable=False, default=1)
     updated_by = db.Column(db.Integer)
     updated_at = db.Column(db.DateTime, nullable=False, default=utcnow, onupdate=utcnow)
 

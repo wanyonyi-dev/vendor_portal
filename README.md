@@ -92,8 +92,21 @@ fields and tables. Enable SMS only after Onfon and affected
 user mobile numbers are ready. Users may also opt in for their personal account
 from My account when no administrator policy already requires it.
 
-Signed-in sessions end after 30 minutes without user activity. Set
-SESSION_IDLE_MINUTES in the environment to change this timeout.
+Run `deploy/security-settings.sql` once on an existing database to enable the
+super-admin **Security settings** page. A fresh `init-db` creates this table
+automatically. Admins can configure the idle and maximum session lifetime,
+minimum password length and character requirements, and the per-IP sign-in
+submission limit. Changes are loaded across workers on each request. Environment
+values in `.env.example` provide defaults until an admin saves a policy.
+For password expiry on an existing database, run `deploy/password-expiry.sql`
+after `deploy/security-settings.sql`. Set expiry to `0` to leave passwords
+without an age limit. When enabled, expired users must reset their password
+before signing in. Optional branded email reminders are sent once per password
+cycle during the configured warning window. Existing accounts start their age
+clock on the migration date because the portal did not previously record password
+change dates. Schedule
+`flask --app wsgi send-password-expiry-reminders` daily to notify users even
+when they aren’t signing in; the command uses the admin-configured SMTP service.
 
 Data listing pages use locally hosted DataTables and Buttons assets for search,
 pagination and CSV, Excel and PDF export. Exports include all records in the

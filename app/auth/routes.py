@@ -11,6 +11,8 @@ from ..accounts import lookup_token, send_reset_email
 from ..extensions import db, limiter
 from ..models import AuthOtpChallenge, User, utcnow
 from ..security import check_password, hash_password, is_safe_next, validate_password
+from ..services.security_settings import login_rate_limit
+from ..services.password_expiry import password_expiry_status, send_password_expiry_reminder
 from ..services.sms import normalize_kenyan_phone
 from ..services.two_factor import (METHODS, deliver_code, delivery_ready, new_challenge,
                                     policy_for, required_policy_for)
@@ -20,7 +22,7 @@ _DUMMY = hash_password("not-a-real-password-1")
 
 
 @bp.route("/login", methods=["GET", "POST"])
-@limiter.limit("10/minute", methods=["POST"])
+@limiter.limit(login_rate_limit, methods=["POST"])
 def login():
     if current_user.is_authenticated:
         return redirect(url_for("main.dashboard"))
@@ -38,7 +40,18 @@ def login():
             flash("This account is deactivated. Contact your administrator.", "error")
         elif user.vendor and not user.vendor.is_active:
             flash("Your vendor account is suspended. Contact support.", "error")
+        elif (expiry := password_expiry_status(user)) and expiry["expired"]:
+            g.audit_action = "Sign-in blocked by expired password"
+            g.audit_details = "The account password exceeded the configured expiry period."
+            g.audit_actor = user
+            g.audit_actor_email = user.email
+            flash("Your password has expired. Request a reset link to continue.", "warning")
+            return redirect(url_for("auth.forgot"))
         else:
+            reminder = send_password_expiry_reminder(user)
+            if reminder and reminder["sent"]:
+                days = reminder["days_remaining"]
+                flash(f"Your password expires in {days} day{'s' if days != 1 else ''}. A reminder was sent to your email.", "info")
             enabled, method = policy_for(user)
             if enabled:
                 if method in ("sms", "both") and not user.phone:
@@ -235,6 +248,8 @@ def use_token(purpose, token):
         else:
             u = t.user
             u.password_hash = hash_password(pw)
+            u.password_changed_at = utcnow()
+            u.password_expiry_reminder_sent_for = None
             u.session_version += 1                              # sign out any other sessions
             t.used_at = utcnow()
             db.session.commit()
@@ -308,6 +323,8 @@ def account():
                 flash(err, "error")
             else:
                 current_user.password_hash = hash_password(new)
+                current_user.password_changed_at = utcnow()
+                current_user.password_expiry_reminder_sent_for = None
                 current_user.session_version += 1
                 db.session.commit()
                 session["sv"] = current_user.session_version        # keep *this* session alive

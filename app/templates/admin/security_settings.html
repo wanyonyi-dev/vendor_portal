@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Security settings{% endblock %}
+{% block content %}
+<h1>Security settings</h1>
+<p class="sub">Manage session duration, password requirements, and temporary sign-in limits for the portal.</p>
+<form method="post" class="security-settings-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <section class="card">
+    <h2>Sessions</h2>
+    <div class="grid g2">
+      <div>
+        <label for="idle-timeout">Sign out after inactivity</label>
+        <div class="input-unit"><input id="idle-timeout" name="idle_timeout_minutes" type="number" min="1" max="480" value="{{ settings.idle_timeout_minutes }}" required><span>minutes</span></div>
+        <p class="hint">User activity refreshes this timer. Notification polling does not.</p>
+      </div>
+      <div>
+        <label for="session-lifetime">Maximum session lifetime</label>
+        <div class="input-unit"><input id="session-lifetime" name="session_lifetime_hours" type="number" min="1" max="168" value="{{ settings.session_lifetime_hours }}" required><span>hours</span></div>
+        <p class="hint">Sessions also expire at this absolute limit, even when active.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Password policy</h2>
+    <div class="grid g2">
+      <div>
+        <label for="password-min-length">Minimum password length</label>
+        <div class="input-unit"><input id="password-min-length" name="password_min_length" type="number" min="10" max="64" value="{{ settings.password_min_length }}" required><span>characters</span></div>
+        <p class="hint">Passwords must contain at least one letter and stay within bcrypt’s 72-byte limit.</p>
+      </div>
+      <div>
+        <label>Password must also include</label>
+        <div class="security-checks">
+          <label class="check"><input type="checkbox" name="password_require_number" value="1" {{ 'checked' if settings.password_require_number }}> At least one number</label>
+          <label class="check"><input type="checkbox" name="password_require_uppercase" value="1" {{ 'checked' if settings.password_require_uppercase }}> An uppercase letter</label>
+          <label class="check"><input type="checkbox" name="password_require_special" value="1" {{ 'checked' if settings.password_require_special }}> A special character</label>
+        </div>
+      </div>
+    </div>
+    <p class="hint">The policy applies when users set or change a password. Existing passwords continue to work until changed.</p>
+    <div class="grid g2 mt">
+      <div>
+        <label for="password-expiry-days">Password expires after</label>
+        <div class="input-unit"><input id="password-expiry-days" name="password_expiry_days" type="number" min="0" max="3650" value="{{ settings.password_expiry_days }}" required><span>days (0 = never)</span></div>
+        <p class="hint">After expiry, users must use Forgot password to reset access before signing in again.</p>
+      </div>
+      <div>
+        <label for="password-expiry-reminder-days">Reminder window</label>
+        <div class="input-unit"><input id="password-expiry-reminder-days" name="password_expiry_reminder_days" type="number" min="1" max="90" value="{{ settings.password_expiry_reminder_days }}" required><span>days before expiry</span></div>
+        <label class="check"><input type="checkbox" name="password_expiry_reminders_enabled" value="1" {{ 'checked' if settings.password_expiry_reminders_enabled }}> Email users once during this window</label>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Sign-in rate limit</h2>
+    <div class="grid g2">
+      <div>
+        <label for="login-attempts">Sign-in submissions allowed</label>
+        <input id="login-attempts" name="login_attempts" type="number" min="2" max="50" value="{{ settings.login_attempts }}" required>
+      </div>
+      <div>
+        <label for="login-window">Within this window</label>
+        <div class="input-unit"><input id="login-window" name="login_window_minutes" type="number" min="1" max="60" value="{{ settings.login_window_minutes }}" required><span>minutes</span></div>
+      </div>
+    </div>
+    <p class="hint">This is a temporary limit per source IP, covering all sign-in submissions. Once the window passes, sign-in is available again.</p>
+  </section>
+
+  {% if settings.password_expiry_days > 0 %}
+  <section class="card">
+    <h2>Password expiry status</h2>
+    <p class="hint">Active accounts · expiry period {{ settings.password_expiry_days }} days</p>
+    <div class="table-wrap">
+      <table data-datatable data-export-title="Password expiry status">
+        <thead><tr><th>User</th><th>Vendor</th><th>Password changed</th><th>Expires</th><th>Days left</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for user in password_users %}
+          {% set expiry = password_statuses.get(user.id) %}
+          <tr>
+            <td><strong>{{ user.full_name }}</strong><small class="settings-user-email">{{ user.email }}</small></td>
+            <td>{{ user.vendor.name if user.vendor else 'Portal administrator' }}</td>
+            <td>{{ (expiry.changed_at if expiry else user.created_at).strftime('%d %b %Y') }}</td>
+            {% if expiry and expiry.expired %}
+              <td>{{ expiry.expires_at.strftime('%d %b %Y') }}</td><td>0</td><td><span class="badge b-red">Expired</span></td>
+            {% elif expiry %}
+              <td>{{ expiry.expires_at.strftime('%d %b %Y') }}</td><td>{{ expiry.days_remaining }}</td>
+              <td><span class="badge {{ 'b-amber' if expiry.days_remaining <= settings.password_expiry_reminder_days else 'b-green' }}">{{ 'Due soon' if expiry.days_remaining <= settings.password_expiry_reminder_days else 'Current' }}</span></td>
+            {% else %}
+              <td>—</td><td>—</td><td><span class="badge b-grey">Expiry disabled</span></td>
+            {% endif %}
+          </tr>
+          {% else %}<tr><td colspan="6" class="small">No active accounts.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+
+  <button class="btn" type="submit">Save security settings</button>
+</form>
+{% endblock %}
