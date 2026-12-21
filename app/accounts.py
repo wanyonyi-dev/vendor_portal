@@ -74,22 +74,24 @@ def resend_invite(user, vendor=None):
     return send_invite_email(user, vendor)
 
 
-def send_reset_email(user):
-    """Generate a 24-hour password reset link and email it using the themed template."""
-    link = token_link(create_token(user, "reset", 24), "reset")
+def send_reset_email(user, hours=24):
+    """Generate a password reset link and email it using the themed template."""
+    link = token_link(create_token(user, "reset", hours), "reset")
     theme = email_theme()
     portal_name = theme["portal_name"]
     recipient_name = (f"{user.first_name or ''} {user.last_name or ''}").strip()
+    valid_for = "1 hour" if hours == 1 else f"{hours} hours"
     plain_body = (
         f"Hello{' ' + recipient_name if recipient_name else ''},\n\n"
         f"A password reset link was generated for your {portal_name} account.\n"
-        f"Set a new password here (valid 24 hours):\n{link}\n"
+        f"Set a new password here (valid {valid_for}):\n{link}\n"
     )
     html_body = render_template(
         "emails/reset_password.html",
         theme=theme,
         recipient_name=recipient_name,
         recipient_email=user.email,
+        expires_in=f"In {valid_for}",
         reset_url=link,
     )
     emailed = send_mail(user.email, f"Reset your {portal_name} password", plain_body, html_body=html_body)

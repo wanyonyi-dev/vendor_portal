@@ -1,4 +1,6 @@
 import unittest
+import re
+from datetime import timedelta
 from unittest.mock import patch
 
 from cryptography.fernet import Fernet
@@ -6,8 +8,8 @@ from cryptography.fernet import Fernet
 from app import create_app
 from app.config import TestConfig
 from app.extensions import db
-from app.models import AuthToken, MailSettings, User, Vendor
-from app.security import encrypt, hash_password
+from app.models import AuthToken, MailSettings, User, Vendor, utcnow
+from app.security import check_password, encrypt, hash_password
 
 
 class TeamInviteEmailTests(unittest.TestCase):
@@ -204,6 +206,80 @@ class TeamInviteEmailTests(unittest.TestCase):
         reset_html = sent_messages[1].get_body(preferencelist=("html",)).get_content()
         self.assertIn("Reset your password", reset_html)
         self.assertIn("/auth/reset/", reset_html)
+
+    def test_forgot_password_sends_themed_one_hour_email_and_rejects_expired_or_reused_links(self):
+        from app.services.branding import email_theme
+
+        theme = email_theme()
+        theme["portal_name"] = "Summit Supplier Workspace"
+        sent = []
+        client = self.app.test_client()
+
+        with patch("app.accounts.email_theme", return_value=theme), patch(
+            "app.accounts.send_mail",
+            side_effect=lambda to, subject, body, html_body=None: sent.append(
+                (to, subject, body, html_body)
+            ) or True,
+        ):
+            response = client.post(
+                "/auth/forgot",
+                data={"email": self.vendor_admin.email},
+                follow_redirects=True,
+            )
+
+            self.assertEqual(response.status_code, 200)
+            self.assertIn(b"If that email is registered", response.data)
+            self.assertEqual(len(sent), 1)
+            recipient, subject, body, html = sent[0]
+            self.assertEqual(recipient, self.vendor_admin.email)
+            self.assertIn("Summit Supplier Workspace", subject)
+            self.assertIn("valid 1 hour", body)
+            self.assertIn("Summit Supplier Workspace", html)
+            self.assertIn("In 1 hour", html)
+            self.assertIn("Set new password", html)
+
+            match = re.search(r"https?://[^\s]+(/auth/reset/[A-Za-z0-9_-]+)", body)
+            self.assertIsNotNone(match)
+            reset_path = match.group(1)
+            token = AuthToken.query.filter_by(
+                user_id=self.vendor_admin.id, purpose="reset", used_at=None
+            ).one()
+            remaining = token.expires_at - utcnow()
+            self.assertGreater(remaining, timedelta(minutes=59))
+            self.assertLessEqual(remaining, timedelta(hours=1))
+
+            first_use = client.post(
+                reset_path,
+                data={"password": "NewPass456!", "confirm": "NewPass456!"},
+            )
+            self.assertEqual(first_use.status_code, 302)
+            db.session.refresh(token)
+            self.assertIsNotNone(token.used_at)
+            self.assertTrue(check_password("NewPass456!", self.vendor_admin.password_hash))
+            password_hash_after_success = self.vendor_admin.password_hash
+
+            reused = client.post(
+                reset_path,
+                data={"password": "AnotherPass789!", "confirm": "AnotherPass789!"},
+            )
+            self.assertEqual(reused.status_code, 302)
+            self.assertEqual(self.vendor_admin.password_hash, password_hash_after_success)
+
+            client.post("/auth/forgot", data={"email": self.vendor_admin.email})
+            expired_match = re.search(r"https?://[^\s]+(/auth/reset/[A-Za-z0-9_-]+)", sent[-1][2])
+            self.assertIsNotNone(expired_match)
+            expired_token = AuthToken.query.filter_by(
+                user_id=self.vendor_admin.id, purpose="reset", used_at=None
+            ).one()
+            expired_token.expires_at = utcnow() - timedelta(seconds=1)
+            db.session.commit()
+
+            expired = client.post(
+                expired_match.group(1),
+                data={"password": "ExpiredPass123!", "confirm": "ExpiredPass123!"},
+            )
+            self.assertEqual(expired.status_code, 302)
+            self.assertEqual(self.vendor_admin.password_hash, password_hash_after_success)
 
 
 if __name__ == "__main__":

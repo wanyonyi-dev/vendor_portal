@@ -38,6 +38,11 @@ class Config:
     RATELIMIT_STORAGE_URI = os.environ.get("RATELIMIT_STORAGE_URI", "memory://")
     RATELIMIT_HEADERS_ENABLED = True
 
+    # Notify active super admins when one source IP has repeated sign-in failures.
+    SECURITY_ALERT_FAILURE_THRESHOLD = max(2, int(os.environ.get("SECURITY_ALERT_FAILURE_THRESHOLD", 5)))
+    SECURITY_ALERT_WINDOW_MINUTES = max(1, int(os.environ.get("SECURITY_ALERT_WINDOW_MINUTES", 15)))
+    SECURITY_ALERT_COOLDOWN_MINUTES = max(1, int(os.environ.get("SECURITY_ALERT_COOLDOWN_MINUTES", 30)))
+
     # Mail (optional). Without SMTP, the UI shows invite / reset links to copy.
     SMTP_HOST = os.environ.get("SMTP_HOST", "")
     SMTP_PORT = int(os.environ.get("SMTP_PORT", 587))

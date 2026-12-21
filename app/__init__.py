@@ -192,6 +192,11 @@ def create_app(config=None):
             try:
                 with db.engine.begin() as connection:
                     connection.execute(AuditEvent.__table__.insert().values(**event))
+                if category == "Authentication" and action in (
+                    "Sign-in failed", "Two-factor verification failed", "Two-factor verification expired",
+                ):
+                    from .services.security_monitoring import alert_repeated_sign_in_failures
+                    alert_repeated_sign_in_failures(app, event["ip_address"])
             except SQLAlchemyError:
                 app.logger.exception("Could not persist audit event")
         return resp

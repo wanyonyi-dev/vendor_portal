@@ -6,7 +6,7 @@
   <div class="grid g3">
     <div><label for="audit-category">Event type</label><select id="audit-category" name="category">
       <option value="">All event types</option>
-      {% for item in ('Activity', 'Authentication', 'Error') %}<option value="{{ item }}" {{ 'selected' if item == category }}>{{ item }}</option>{% endfor %}
+      {% for item in ('Activity', 'Authentication', 'Security', 'Error') %}<option value="{{ item }}" {{ 'selected' if item == category }}>{{ item }}</option>{% endfor %}
     </select></div>
     <div><label for="audit-search">Search</label><input id="audit-search" name="q" value="{{ search }}" placeholder="User, vendor, action, path"></div>
     <div class="audit-filter-action"><button class="btn" type="submit">Filter logs</button><a class="btn sec" href="{{ url_for('admin.logs') }}">Clear</a></div>
@@ -16,7 +16,7 @@
   <thead><tr><th>Time (UTC)</th><th>Type</th><th>User</th><th>Vendor</th><th>Event</th><th>Request</th><th>Result</th><th>IP address</th></tr></thead>
   <tbody>{% for event in rows %}<tr>
     <td>{{ event.occurred_at.strftime('%d %b %Y %H:%M:%S') }}</td>
-    <td><span class="badge {{ 'b-red' if event.category == 'Error' else 'b-blue' if event.category == 'Authentication' else 'b-grey' }}">{{ event.category }}</span></td>
+    <td><span class="badge {{ 'b-red' if event.category in ('Error', 'Security') else 'b-blue' if event.category == 'Authentication' else 'b-grey' }}">{{ event.category }}</span></td>
     <td>{{ event.actor_email or 'Anonymous' }}</td><td>{{ event.vendor_name or '—' }}</td>
     <td><b>{{ event.action }}</b>{% if event.details %}<small class="audit-details">{{ event.details }}</small>{% endif %}</td>
     <td>{{ event.method or '—' }} {{ event.path or '—' }}</td>

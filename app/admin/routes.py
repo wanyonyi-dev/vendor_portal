@@ -315,7 +315,7 @@ def logs():
     query = AuditEvent.query
     category = request.args.get("category", "").strip()
     search = request.args.get("q", "").strip()[:120]
-    if category in ("Activity", "Authentication", "Error"):
+    if category in ("Activity", "Authentication", "Security", "Error"):
         query = query.filter_by(category=category)
     else:
         category = ""

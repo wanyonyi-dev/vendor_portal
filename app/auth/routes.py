@@ -7,11 +7,10 @@ from email_validator import EmailNotValidError, validate_email
 from flask import current_app, flash, g, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 
-from ..accounts import create_token, lookup_token, token_link
+from ..accounts import lookup_token, send_reset_email
 from ..extensions import db, limiter
 from ..models import AuthOtpChallenge, User, utcnow
 from ..security import check_password, hash_password, is_safe_next, validate_password
-from ..services.mailer import mail_configured, send_mail
 from ..services.sms import normalize_kenyan_phone
 from ..services.two_factor import (METHODS, deliver_code, delivery_ready, new_challenge,
                                     policy_for, required_policy_for)
@@ -206,8 +205,7 @@ def forgot():
         g.audit_details = "A password reset request was submitted; account existence is not recorded."
         user = User.query.filter_by(email=email, is_active_flag=True).first()
         if user:
-            link = token_link(create_token(user, "reset", 1), "reset")
-            send_mail(user.email, "Reset your password", f"Use this link within 1 hour to set a new password:\n{link}\n")
+            send_reset_email(user, hours=1)
         # same answer whether or not the account exists
         flash("If that email is registered, a reset link has been sent.", "info")
         return redirect(url_for("auth.login"))

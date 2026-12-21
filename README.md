@@ -62,6 +62,14 @@ in-app notification table used by the Dynamics payment and purchase-order
 webhooks. A fresh `init-db` creates it automatically.
 Run `deploy/audit-logs.sql` once on an existing database to add the
 super-admin audit log table. A fresh `init-db` creates it automatically.
+Repeated failed password or two-factor sign-ins from one IP trigger an email
+alert to active super admins after five failures in 15 minutes. Alerts are
+listed under **Activity logs → Security** and are limited to one per IP every
+30 minutes. Configure the threshold, window and cooldown with
+`SECURITY_ALERT_FAILURE_THRESHOLD`, `SECURITY_ALERT_WINDOW_MINUTES` and
+`SECURITY_ALERT_COOLDOWN_MINUTES`. Alerts use the configured SMTP settings; if
+email delivery is unavailable, the failed alert attempt is recorded in Security
+logs and in the application log.
 Run `deploy/email-settings.sql` once on an existing database to enable
 admin-managed SMTP settings. A fresh `init-db` creates it automatically.
 Super admins can edit outgoing SMTP settings from **Email settings**.
