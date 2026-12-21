@@ -6,12 +6,12 @@
 <title>{% block title %}{{ app_name }}{% endblock %}</title>
 <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}?v=2">
 <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
-<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v=4">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v=5">
 <link rel="stylesheet" href="{{ url_for('vendor.portal_theme_css') }}">
 {% if request.endpoint in ('admin.logs', 'admin.vendors', 'admin.documents', 'admin.lpos', 'admin.payments', 'admin.templates', 'admin.security_settings', 'main.documents', 'main.estimates', 'main.lpos', 'main.payments', 'main.statements', 'main.aging', 'main.lpo_detail', 'vendor.team') %}
 <link rel="stylesheet" href="{{ url_for('static', filename='vendor/datatables/dataTables.dataTables.min.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='vendor/datatables/buttons.dataTables.min.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/datatables-theme.css') }}?v=6">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/datatables-theme.css') }}?v=7">
 {% endif %}
 {% block page_styles %}{% endblock %}
 </head><body {% block bodyattrs %}{% endblock %}>
@@ -185,6 +185,6 @@
 <script src="{{ url_for('static', filename='vendor/datatables/pdfmake.min.js') }}" defer></script>
 <script src="{{ url_for('static', filename='vendor/datatables/vfs_fonts.min.js') }}" defer></script>
 <script src="{{ url_for('static', filename='vendor/datatables/dataTables.buttons.min.js') }}" defer></script>
-<script src="{{ url_for('static', filename='js/app.js') }}?v=7" defer></script>
-{% else %}<script src="{{ url_for('static', filename='js/app.js') }}?v=7" defer></script>{% endif %}
+<script src="{{ url_for('static', filename='js/app.js') }}?v=11" defer></script>
+{% else %}<script src="{{ url_for('static', filename='js/app.js') }}?v=11" defer></script>{% endif %}
 </body></html>

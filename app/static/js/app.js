@@ -101,14 +101,24 @@
               { extend: 'collection', text: 'Export', className: 'dt-btn-export', titleAttr: 'Export table', buttons: exportButtons },
               {
                 text: `${dtIcons.share}<span>Share</span>`, className: 'dt-btn-share', titleAttr: 'Share or copy this page',
-                action: () => {
+                action: (_e, _dt, node) => {
                   const shareData = { title, url: window.location.href };
+                  const markCopied = () => {
+                    const label = node && node[0] && node[0].querySelector('span > span');
+                    if (!label) return;
+                    clearTimeout(node[0]._copyTimer);
+                    label.textContent = 'Copied';
+                    node[0]._copyTimer = setTimeout(() => { label.textContent = 'Share'; }, 1800);
+                  };
                   if (navigator.share) {
                     navigator.share(shareData).catch(error => {
                       if (error.name !== 'AbortError') console.info('Page sharing was unavailable.');
                     });
                   } else if (navigator.clipboard && window.isSecureContext) {
-                    navigator.clipboard.writeText(shareData.url).catch(() => {});
+                    navigator.clipboard.writeText(shareData.url).then(() => {
+                      markCopied();
+                      if (window.showToast) window.showToast('Page link copied to clipboard', 'success', 2600);
+                    }).catch(() => {});
                   }
                 }
               },
@@ -127,6 +137,7 @@
           lengthMenu: '_MENU_',
           search: '',
           searchPlaceholder: 'Search...',
+          paginate: { previous: 'Previous', next: 'Next' },
           emptyTable: 'No records to display',
           zeroRecords: 'No matching records found'
         }
@@ -540,6 +551,115 @@
     }
     if (!event.target.closest(".table-action-dropdown")) closeActionMenus();
   });
+
+  const toastIcons = {
+    success: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>',
+    error: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+    warning: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5M12 16.5h.01"/></svg>',
+    info: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16v-4M12 8h.01"/></svg>'
+  };
+  const getToastContainer = () => {
+    let container = $(".swal-toast-container");
+    if (!container) {
+      container = document.createElement("div");
+      container.className = "swal-toast-container";
+      container.setAttribute("aria-live", "polite");
+      document.body.appendChild(container);
+    }
+    return container;
+  };
+  window.showToast = (message, type = "info", duration = 4200) => {
+    const kind = toastIcons[type] ? type : "info";
+    const container = getToastContainer();
+    const toast = document.createElement("div");
+    toast.className = `swal-toast is-${kind}`;
+    toast.setAttribute("role", kind === "error" ? "alert" : "status");
+    toast.style.setProperty("--toast-duration", `${duration}ms`);
+
+    const icon = document.createElement("span");
+    icon.className = "swal-toast-icon";
+    icon.innerHTML = toastIcons[kind];
+
+    const body = document.createElement("div");
+    body.className = "swal-toast-body";
+    body.textContent = message;
+
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "swal-toast-close";
+    closeBtn.setAttribute("aria-label", "Dismiss notification");
+    closeBtn.textContent = "×";
+
+    const progress = document.createElement("div");
+    progress.className = "swal-toast-progress";
+
+    toast.append(icon, body, closeBtn, progress);
+    container.appendChild(toast);
+
+    let remaining = duration;
+    let startedAt = Date.now();
+    let timerId = null;
+
+    const dismiss = () => {
+      clearTimeout(timerId);
+      if (toast.classList.contains("is-leaving")) return;
+      toast.classList.add("is-leaving");
+      setTimeout(() => {
+        toast.remove();
+        if (!container.children.length) container.remove();
+      }, 200);
+    };
+    const startTimer = () => {
+      startedAt = Date.now();
+      timerId = setTimeout(dismiss, remaining);
+    };
+    const pauseTimer = () => {
+      clearTimeout(timerId);
+      remaining = Math.max(0, remaining - (Date.now() - startedAt));
+    };
+
+    closeBtn.addEventListener("click", dismiss);
+    toast.addEventListener("mouseenter", pauseTimer);
+    toast.addEventListener("mouseleave", startTimer);
+    toast.addEventListener("focusin", pauseTimer);
+    toast.addEventListener("focusout", startTimer);
+    startTimer();
+    return toast;
+  };
+
+  $$("main .flash").forEach((flash, index) => {
+    const type = ["success", "error", "warning", "info"].find(c => flash.classList.contains(c)) || "info";
+    const text = flash.textContent.trim();
+    flash.remove();
+    if (text) {
+      setTimeout(() => window.showToast(text, type, type === "error" ? 5500 : 4200), index * 120);
+    }
+  });
+
+  $$(".supplier-form").forEach(form => {
+    form.addEventListener("submit", () => {
+      const submitBtn = form.querySelector(".supplier-submit");
+      if (!submitBtn || submitBtn.disabled) return;
+      submitBtn.disabled = true;
+      submitBtn.setAttribute("aria-busy", "true");
+      const label = submitBtn.querySelector("span");
+      if (label && submitBtn.dataset.loadingText) {
+        label.textContent = submitBtn.dataset.loadingText;
+      }
+    });
+  });
+
+  const passwordInput = $("#password"), capsHint = $("#password-capslock");
+  if (passwordInput && capsHint) {
+    const syncCaps = event => {
+      if (typeof event.getModifierState === "function") {
+        capsHint.hidden = !event.getModifierState("CapsLock");
+      }
+    };
+    passwordInput.addEventListener("keydown", syncCaps);
+    passwordInput.addEventListener("keyup", syncCaps);
+    passwordInput.addEventListener("blur", () => { capsHint.hidden = true; });
+  }
   document.addEventListener("keydown", event => {
     if (event.key === "Escape") closeActionMenus();
   });

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ portal_theme.portal_name }}{% endblock %}
 {% block bodyattrs %}class="login-page"{% endblock %}
-{% block page_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/supplier-login.css') }}?v=2">{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/supplier-login.css') }}?v=5">{% endblock %}
 {% block content %}
 <div class="supplier-login">
   <header class="supplier-login-header">
@@ -58,6 +58,11 @@
           <span>In transit</span>
         </div>
       </div>
+
+      <div class="supplier-workflow-meta" aria-label="Supported documents and tracking">
+        <span><strong>Documents:</strong> Invoices &middot; Delivery Notes &middot; Estimates &middot; Statements</span>
+        <span><strong>Tracking:</strong> LPO status &middot; Payments &middot; Aging</span>
+      </div>
     </section>
 
     <aside class="supplier-login-panel">
@@ -85,9 +90,10 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.3-6 9.5-6 9.5 6 9.5 6-3.3 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/><path class="eye-slash" d="m4 4 16 16"/></svg>
               </button>
             </div>
+            <p class="supplier-capslock-hint" id="password-capslock" role="status" hidden>Caps Lock is on</p>
           </div>
           <label class="supplier-remember"><input type="checkbox" name="remember"> Keep me signed in</label>
-          <button class="supplier-submit" type="submit">
+          <button class="supplier-submit" type="submit" data-loading-text="Signing in...">
             <span>Sign in to your workspace</span>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </button>
@@ -96,7 +102,7 @@
         <footer class="supplier-card-footer">
           Need access?
           {% if portal_theme.support_email %}
-            <a href="mailto:{{ portal_theme.support_email }}">Contact your organization administrator</a>.
+            Contact your organization administrator at <a href="mailto:{{ portal_theme.support_email }}">{{ portal_theme.support_email }}</a>.
           {% else %}
             Contact your organization administrator.
           {% endif %}
